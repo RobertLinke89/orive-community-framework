@@ -63,7 +63,7 @@ async function loadFromDb(): Promise<State> {
   const key = process.env.CRAWLER_SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   if (!base || !key) throw new Error("directory: crawler DB not configured");
   const [facs, offers, enr] = await Promise.all([
-    fetchAll<FacRow>(base, key, "facilitators?select=id,name,categories,kambo_flag,city,country,website,instagram,source,source_url,created_at&quality_tier=eq.A&order=id"),
+    fetchAll<FacRow>(base, key, "facilitators?select=id,name,categories,kambo_flag,city,country,website,instagram,source,source_url,created_at&quality_tier=in.(A,B,C)&order=id"),
     fetchAll<OfferRow>(base, key, "facilitator_offers?select=id,facilitator_id,type,title,description,price,currency,duration,url&order=facilitator_id,id"),
     fetchAll<{ facilitator_id: string }>(base, key, "facilitator_offer_enrichment?select=facilitator_id&status=in.(blocked,excluded)&order=facilitator_id"),
   ]);

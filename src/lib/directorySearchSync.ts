@@ -39,7 +39,7 @@ export function rowFor(p: DirectoryProfile, extras: Map<string, OfferExtra>) {
   const now = Date.now();
   const dates = offers.map((o) => o.starts_at).filter((d): d is string => Boolean(d) && new Date(d!).getTime() > now - 864e5).sort();
   const catTerms = [...new Set([...(p.categories as Category[]).flatMap((c) => CAT_SYNONYMS[c] || [c]), ...(p.kambo ? CAT_SYNONYMS.Kambo : [])])].join(" ");
-  const offerText = p.offers.map((o) => (o.id ? extras.get(o.id)?.description : null) || "").join(" \n ").replace(/\s+/g, " ").slice(0, 6000);
+  const offerText = p.offers.map((o) => (o.id ? extras.get(o.id)?.description : null) || "").join(" \n ").replace(/\s+/g, " ").slice(0, 1800);
   const completeness = (p.offers.length > 0 ? 1 : 0) + (priced.length > 0 ? 1 : 0) + (p.website ? 1 : 0) + (p.instagram ? 1 : 0) + (p.city ? 1 : 0) + (p.offers.length >= 3 ? 1 : 0);
   const min = priced.length ? priced.reduce((a, b) => (b.price! < a.price! ? b : a)) : null;
   return {
@@ -60,9 +60,17 @@ export function syncDirectorySearch() {
     const ids = profiles.flatMap((p) => p.offers.map((o) => o.id).filter((x): x is string => Boolean(x) && UUID.test(String(x))));
     const extras = await offerExtras(ids);
     const rows = profiles.map((p) => rowFor(p, extras));
-    for (let i = 0; i < rows.length; i += 500) {
-      const r = await rest("directory_search?on_conflict=slug", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows.slice(i, i + 500)) }, 60000);
-      if (!r.ok) throw new Error(`upsert ${r.status} ${(await r.text()).slice(0, 200)}`);
+    const upsertChunk = async (chunk: ReturnType<typeof rowFor>[]) => {
+      const r = await rest("directory_search?on_conflict=slug", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(chunk) }, 60000);
+      if (r.ok) return;
+      if (chunk.length > 5) {
+        for (let j = 0; j < chunk.length; j += 5) await upsertChunk(chunk.slice(j, j + 5));
+        return;
+      }
+      throw new Error(`upsert ${r.status} ${(await r.text()).slice(0, 200)}`);
+    };
+    for (let i = 0; i < rows.length; i += 40) {
+      await upsertChunk(rows.slice(i, i + 40));
     }
     // Drop index rows of profiles that are no longer live (rows of this search table only).
     const del = await rest(`directory_search?synced_at=lt.${encodeURIComponent(started)}`, { method: "DELETE", headers: { Prefer: "return=representation,count=exact" } }, 60000);

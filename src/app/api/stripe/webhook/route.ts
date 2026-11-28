@@ -122,6 +122,21 @@ export async function POST(req: Request) {
           } catch (n8nErr) {
             console.error('[Stripe Webhook] n8n formation/on-paid trigger failed:', n8nErr);
           }
+
+          // Mark matching funnel sessions as converted so no follow-up is sent
+          const paidEmail = (session.customer_details?.email || session.customer_email || '').toLowerCase();
+          if (paidEmail) {
+            await admin
+              .from('formation_funnel_sessions')
+              .update({
+                furthest_step: 7,
+                current_step: 7,
+                followup_status: 'converted',
+                converted_case_id: caseId,
+              })
+              .eq('email', paidEmail)
+              .neq('followup_status', 'converted');
+          }
         }
 
         return NextResponse.json({ received: true });
