@@ -24,7 +24,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <AppErrorBoundary>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem={true} disableTransitionOnChange>
+      <ThemeProvider attribute="class" storageKey="orive-theme-v2" defaultTheme="light" enableSystem={false}>
         <LanguageProvider>
           <QueryClientProvider client={queryClient}>
             <TooltipProvider>

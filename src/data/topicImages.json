@@ -417,24 +417,6 @@
         "title": "File:Air bubbles in ice (01).JPG"
       },
       {
-        "id": "ice-32",
-        "topic": "ice",
-        "files": {
-          "640": "ice/ice-32-640.webp",
-          "960": "ice/ice-32-960.webp",
-          "1280": "ice/ice-32-1280.webp"
-        },
-        "src": "/topic-images/ice/ice-32-960.webp",
-        "width": 1920,
-        "height": 1440,
-        "photographer": "Ezzex",
-        "source": "Wikimedia Commons",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Air_bubbles_in_ice_(04).JPG",
-        "license": "CC BY-SA 3.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
-        "title": "File:Air bubbles in ice (04).JPG"
-      },
-      {
         "id": "ice-33",
         "topic": "ice",
         "files": {
@@ -1087,24 +1069,6 @@
         "title": "File:014Aa. Чехол из текстиля для коврика (2).jpg"
       },
       {
-        "id": "yoga-05",
-        "topic": "yoga",
-        "files": {
-          "640": "yoga/yoga-05-640.webp",
-          "960": "yoga/yoga-05-960.webp",
-          "1280": "yoga/yoga-05-1280.webp"
-        },
-        "src": "/topic-images/yoga/yoga-05-960.webp",
-        "width": 1728,
-        "height": 2304,
-        "photographer": "GAlexandrova",
-        "source": "Wikimedia Commons",
-        "source_url": "https://commons.wikimedia.org/wiki/File:014Aa._%D0%A7%D0%B5%D1%85%D0%BE%D0%BB_%D0%B8%D0%B7_%D1%82%D0%B5%D0%BA%D1%81%D1%82%D0%B8%D0%BB%D1%8F_%D0%B4%D0%BB%D1%8F_%D0%BA%D0%BE%D0%B2%D1%80%D0%B8%D0%BA%D0%B0.jpg",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-        "title": "File:014Aa. Чехол из текстиля для коврика.jpg"
-      },
-      {
         "id": "yoga-07",
         "topic": "yoga",
         "files": {
@@ -1175,24 +1139,6 @@
         "license": "CC BY-SA 4.0",
         "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
         "title": "File:Gaim Yoga Mat 1 2019-05-15.jpg"
-      },
-      {
-        "id": "yoga-12",
-        "topic": "yoga",
-        "files": {
-          "640": "yoga/yoga-12-640.webp",
-          "960": "yoga/yoga-12-960.webp",
-          "1280": "yoga/yoga-12-1280.webp"
-        },
-        "src": "/topic-images/yoga/yoga-12-960.webp",
-        "width": 1920,
-        "height": 2560,
-        "photographer": "FASTILY",
-        "source": "Wikimedia Commons",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Gaim_Yoga_Mat_6_2019-05-15.jpg",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-        "title": "File:Gaim Yoga Mat 6 2019-05-15.jpg"
       },
       {
         "id": "yoga-13",
@@ -4501,24 +4447,6 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0",
         "title": "File:ITA Valle Aurina, Cadipietra, Amonti-Lunaris Wellnessresort 016.jpg"
-      },
-      {
-        "id": "sauna-24",
-        "topic": "sauna",
-        "files": {
-          "640": "sauna/sauna-24-640.webp",
-          "960": "sauna/sauna-24-960.webp",
-          "1280": "sauna/sauna-24-1280.webp"
-        },
-        "src": "/topic-images/sauna/sauna-24-960.webp",
-        "width": 1920,
-        "height": 1440,
-        "photographer": "-wuppertaler",
-        "source": "Wikimedia Commons",
-        "source_url": "https://commons.wikimedia.org/wiki/File:ITA_Valle_Aurina,_Cadipietra,_Amonti-Lunaris_Wellnessresort_017.jpg",
-        "license": "CC BY 4.0",
-        "license_url": "https://creativecommons.org/licenses/by/4.0",
-        "title": "File:ITA Valle Aurina, Cadipietra, Amonti-Lunaris Wellnessresort 017.jpg"
       },
       {
         "id": "sauna-25",

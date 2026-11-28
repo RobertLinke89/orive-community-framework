@@ -11,7 +11,7 @@ import { claimedAvatar, countryName, elementFor } from "@/lib/directoryAvatar";
 import { displayPlace } from "@/lib/directorySearchGeo";
 import type { ElementKey } from "@/components/directory/elements";
 import { offerImageIndex, type OfferImage } from "@/lib/offerImages";
-import { assignTopicImages } from "@/lib/topicImages";
+import { assignTopicImages, topicForCategory } from "@/lib/topicImages";
 import { imageVersion, warmThumbnails } from "@/lib/offerImageCache";
 
 export type FeedItem = {
@@ -117,7 +117,30 @@ function catTextHit(text: string, cats: string[]): boolean {
   return cats.some((c) => ((CAT_SYNONYMS as Record<string, string[]>)[c] || [c]).some((s) => t.includes(s)));
 }
 
-function order(list: DirectoryProfile[], seed: number, cats: string[], lang: "de" | "en", imgs: Map<string, OfferImage>): Ref[] {
+// City filter (hero city chips, 2026-11-23): one canonical key per city, matched against all DE/EN/local spellings
+// of directory_search.city (case- and accent-insensitive, whole name only: "Baden bei Wien" is not Wien).
+const CITY_GROUPS: string[][] = [
+  ["berlin"], ["amsterdam"], ["paris"], ["barcelona"], ["hamburg"], ["dublin"], ["helsinki"], ["frankfurt", "frankfurt am main"],
+  ["wien", "vienna", "vienne", "viena", "vienna austria"], ["zurich", "zuerich", "zurigo"], ["lisboa", "lisbon", "lissabon", "lisbonne"],
+  ["kobenhavn", "koebenhavn", "copenhagen", "kopenhagen", "copenhague", "copenaghen"], ["munchen", "muenchen", "munich", "monaco di baviera"],
+  ["koln", "koeln", "cologne", "keulen"], ["praha", "prague", "prag"], ["geneve", "geneva", "genf", "ginevra"], ["bruxelles", "brussels", "brussel", "brussel"],
+  ["lausanne"], ["bern", "berne"], ["lyon"], ["antwerpen", "antwerp", "anvers"], ["gent", "ghent", "gand"], ["riga"], ["vilnius"], ["ljubljana"],
+];
+export function normCity(s: string | null | undefined): string {
+  return String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/ø/g, "o").replace(/æ/g, "ae").replace(/ß/g, "ss").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+}
+export function cityVariants(city: string | null | undefined): Set<string> {
+  const n = normCity(city);
+  if (!n) return new Set();
+  const g = CITY_GROUPS.find((x) => x.includes(n));
+  return new Set(g || [n]);
+}
+export function parseFeedCity(raw: string | null | undefined): string {
+  return String(raw || "").trim().slice(0, 60);
+}
+
+function order(list: DirectoryProfile[], seed: number, cats: string[], lang: "de" | "en", imgs: Map<string, OfferImage>, city = false): Ref[] {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   // image feed: only offers with their own checked image; dated offers only while upcoming
   const hasImage = (o: DirectoryProfile["offers"][number]) => {
@@ -146,7 +169,7 @@ function order(list: DirectoryProfile[], seed: number, cats: string[], lang: "de
       const inCat = !cats.length || p.categories.some((c) => cats.includes(c));
       const offers = p.offers.filter((o) => {
         if (!feedTitleOk(o.title) || !notPast(o)) return false;
-        if (!cats.length) return hasImage(o);
+        if (!cats.length) return city || hasImage(o); // city filter: also offers without own image (topic image)
         const titleHit = catTextHit(`${o.title} ${o.description || ""} ${p.name}`, cats);
         return inCat || titleHit;
       }).sort((a, b) => (catScore(p, b) + offerScore(b)) - (catScore(p, a) + offerScore(a)));
@@ -209,24 +232,30 @@ export function parseFeedCats(raw: string | null | undefined): string[] {
   return String(raw || "").split(",").map((s) => s.trim()).filter((c) => valid.includes(c)).slice(0, 4);
 }
 
-export async function offerFeedPage(opts: { seed: number; offset: number; per: number; lang: "de" | "en"; cats: string[] }): Promise<FeedPage> {
+export async function offerFeedPage(opts: { seed: number; offset: number; per: number; lang: "de" | "en"; cats: string[]; city?: string }): Promise<FeedPage> {
   const seed = Math.abs(Math.floor(opts.seed)) % 2147483647 || 1;
   const per = Math.min(Math.max(Math.floor(opts.per) || 24, 1), 48);
   const offset = Math.max(0, Math.floor(opts.offset) || 0);
-  const k = `${seed}|${opts.lang}|${opts.cats.join(",")}`;
+  const cityKeys = cityVariants(opts.city);
+  const k = `${seed}|${opts.lang}|${opts.cats.join(",")}|${[...cityKeys].join("/")}`;
   const imgs = await offerImageIndex();
   let hit = cache.get(k);
   if (!hit || Date.now() - hit.at > TTL) {
-    hit = { at: Date.now(), refs: order(await allDirectoryProfiles(), seed, opts.cats, opts.lang, imgs) };
+    const all = await allDirectoryProfiles();
+    const list = cityKeys.size ? all.filter((p) => cityKeys.has(normCity(p.city))) : all;
+    hit = { at: Date.now(), refs: order(list, seed, opts.cats, opts.lang, imgs, cityKeys.size > 0) };
     cache.set(k, hit);
     warmThumbnails(hit.refs.map(({ p, i }) => { const id = p.offers[i]?.id; return (id && imgs.get(id)?.url) || ""; }));
     if (cache.size > 40) { const oldest = [...cache.entries()].sort((a, b) => a[1].at - b[1].at)[0]; if (oldest) cache.delete(oldest[0]); }
   }
+  const hint = topicForCategory(opts.cats[0]);
   const topicSrc = assignTopicImages(hit.refs.map(({ p, i }) => {
     const o = p.offers[i];
     return {
       id: String(o.id || `${p.slug}-${i}`),
       text: `${o.title || ""} ${o.description || ""} ${p.name} ${(p.categories || []).join(" ")} ${p.primary || ""}`,
+      title: decodeEntities(String(o.title || "")),
+      hint,
     };
   })).map((img) => img.src);
   const slice = hit.refs.slice(offset, offset + per);
@@ -235,6 +264,6 @@ export async function offerFeedPage(opts: { seed: number; offset: number; per: n
     const im = r.p.offers[r.i].id ? imgs.get(r.p.offers[r.i].id!) : undefined;
     const fallback = topicSrc[offset + n];
     return toItem(r, opts.lang, opts.cats, imgs, im?.url ? undefined : fallback);
-  }).filter((it) => it.image || opts.cats.length);
+  }).filter((it) => it.image || opts.cats.length || cityKeys.size);
   return { items, total: hit.refs.length, nextOffset: next < hit.refs.length ? next : null };
 }

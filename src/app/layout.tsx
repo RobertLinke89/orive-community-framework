@@ -54,11 +54,6 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased min-h-screen relative font-sans w-full max-w-[100vw] overflow-x-hidden bg-background">
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{localStorage.removeItem('theme')}catch(e){}`,
-          }}
-        />
         <Providers>
           {children}
         </Providers>

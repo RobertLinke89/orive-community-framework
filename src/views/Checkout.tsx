@@ -161,7 +161,7 @@ export default function Checkout() {
           ) : (
             <form onSubmit={handleStripeCheckout} className="mt-8 space-y-5">
               <p className="text-sm text-muted-foreground leading-relaxed">
-                {copy('Deine Karte wird bei Stripe gespeichert. ORIVE sieht keine Kartennummer. Abgebucht wird nach der Session: der Satz plus 1,00 € Concierge. Bis 24 Stunden vorher ist die Stornierung kostenfrei.', 'Your card is saved with Stripe. ORIVE never sees the card number. The charge happens after the session: the rate plus a €1.00 concierge fee. Cancellation is free until 24 hours before.')}
+                {copy('Deine Karte wird bei Stripe gespeichert. ORIVE sieht keine Kartennummer. Abgebucht wird nach der Session: der Satz plus 2,49 € Servicegebühr. Bis 24 Stunden vorher ist die Stornierung kostenfrei.', 'Your card is saved with Stripe. ORIVE never sees the card number. The charge happens after the session: the rate plus a €2.49 service fee. Cancellation is free until 24 hours before.')}
               </p>
               <div className="space-y-2">
                 <Label htmlFor="slot">Date</Label>
@@ -175,7 +175,7 @@ export default function Checkout() {
                   <option value="">Select a date</option>
                   {openSlots.map((slot) => (
                     <option key={slot.id} value={slot.id}>
-                      {new Date(slot.startAt).toLocaleString()} · {slot.spots} spots · {(slot.priceCents / 100).toFixed(0)} € + 1 €
+                      {new Date(slot.startAt).toLocaleString()} · {slot.spots} spots · {(slot.priceCents / 100).toFixed(0)} € + 2,49 €
                     </option>
                   ))}
                 </select>

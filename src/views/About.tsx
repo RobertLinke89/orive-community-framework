@@ -7,7 +7,6 @@ import { ArrowRight, Search, MapPin, Sparkles, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/hooks/useLanguage";
 
-// Honest About page: no unverifiable market numbers, no "verified"/"guarantee" claims.
 const About = () => {
   const { copy } = useLanguage();
   const points = [
@@ -22,23 +21,90 @@ const About = () => {
           <h1 className="mb-4 text-4xl font-bold leading-tight tracking-tight text-[#01223F] dark:text-white sm:text-5xl">
             {copy("Über ", "About ")}<span className="bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] bg-clip-text text-transparent">ORIVE</span>
           </h1>
-          <p className="max-w-xl text-lg text-slate-600 dark:text-white/70">
-            {copy("Wir machen es einfach, die passende Begleitung für Körper, Atem und Geist zu finden – in deiner Stadt oder auf Reisen.", "We make it easy to find the right guidance for body, breath and mind – in your city or while travelling.")}
+          <p className="mb-2 text-lg text-slate-600 dark:text-white/80">
+            Home of Freedom Lovers
+          </p>
+          <p className="max-w-xl text-xl font-medium text-[#017F80] dark:text-[#00CDAC]">
+            {copy(
+              "Werde Teil einer wachsenden weltweiten Bewegung in eine neue Welt der Gesundheit",
+              "Join a growing worldwide movement into a new world of health"
+            )}
           </p>
         </div>
       </div>
 
       <div className="bg-[#F8FAFC] py-16 dark:bg-[#011B33] sm:py-20">
-        <div className="mx-auto max-w-3xl space-y-5 px-6 text-base leading-relaxed text-slate-600 dark:text-white/70 lg:px-8">
-          <h2 className="text-xl font-semibold text-[#01223F] dark:text-white">{copy("Warum es ORIVE gibt", "Why ORIVE exists")}</h2>
-          <p>{copy(
-            "Immer mehr Menschen suchen Wege, mit Stress, Schlaf und Gesundheit bewusster umzugehen: Atemarbeit, Meditation, Kälte, Klang, Bewegung. Die Angebote dafür sind verstreut – auf unzähligen Websites, Instagram-Profilen und Ticketportalen.",
-            "More and more people look for conscious ways to deal with stress, sleep and health: breathwork, meditation, cold, sound, movement. The offers are scattered across countless websites, Instagram profiles and ticket platforms."
-          )}</p>
-          <p>{copy(
-            "ORIVE bündelt sie: ein europäisches Verzeichnis von Facilitators und ihren Sessions, Workshops und Retreats – durchsuchbar nach Ort, Praxis und Termin.",
-            "ORIVE brings them together: a European directory of facilitators and their sessions, workshops and retreats – searchable by place, practice and date."
-          )}</p>
+        <div className="mx-auto max-w-3xl px-6 lg:px-8">
+          <div className="space-y-8 text-base leading-relaxed text-slate-600 dark:text-white/70">
+            <div className="border-l-2 border-[#00CDAC]/40 py-2 pl-6 space-y-3">
+              <h2 className="text-xl font-semibold text-[#01223F] dark:text-white">
+                {copy("Ein neues Verständnis von Gesundheit", "A New Understanding of Health")}
+              </h2>
+              <p>{copy(
+                "Wir erleben einen tiefgreifenden Wandel darin, wie die Menschheit Wohlbefinden versteht. Was einst als bloße Abwesenheit von Krankheit galt, wird heute als lebendiger Zustand körperlicher, geistiger, emotionaler und spiritueller Harmonie erkannt. Dieser Wandel ist mehr als ein Trend – er ist ein Erwachen für die tiefe Verbundenheit unserer Existenz.",
+                "We are witnessing a profound transformation in how humanity understands wellbeing. What was once seen as the absence of disease is now recognized as a vibrant state of physical, mental, emotional, and spiritual harmony. This shift represents more than a trend—it's an awakening to the interconnected nature of our existence."
+              )}</p>
+              <p>{copy(
+                "In ganz Europa und darüber hinaus entsteht eine bewusste Gesellschaft. Menschen bewegen sich weg von reiner Symptombehandlung hin zu tiefgreifender Heilung an der Wurzel. Sie entdecken, dass wahre Gesundheit aus ganzheitlicher Verbindung erwächst – zu uns selbst, zueinander, zur Natur und zu etwas Größerem als uns selbst.",
+                "Across Europe and beyond, a conscious society is emerging. People are moving beyond symptom management toward root-cause healing. They're discovering that true health flows from holistic connection—to ourselves, to each other, to nature, and to something greater than ourselves."
+              )}</p>
+            </div>
+
+            <div className="space-y-4">
+              <p>{copy(
+                "Das ist der Aufbruch der ganzheitlichen Verbindung – eine Renaissance von Praktiken, die einst als alternativ abgetan wurden und heute als essenziell angenommen werden. Breathwork, Meditation, Integration von Pflanzenmedizin, somatische Heilung und Energiearbeit sind keine Randerscheinungen mehr; sie werden zur Grundlage dafür, wie bewusste Menschen ihr Leben gestalten.",
+                "This is the boom of holistic connection—a renaissance of practices once dismissed as alternative, now embraced as essential. Breathwork, meditation, plant medicine integration, somatic healing, and energy work are no longer fringe; they're becoming foundational to how conscious individuals approach life."
+              )}</p>
+              <p>{copy(
+                "Die Wellness-Ökonomie wird bis 2027 auf den europäischen Märkten voraussichtlich 1,2 Billionen Euro erreichen – doch diese Zahl erzählt nur einen Teil der Geschichte. Hinter diesen Zahlen steht eine tiefere Wahrheit: Millionen von Menschen entscheiden sich dafür, in ihre innere Transformation zu investieren, weil sie erkennen, dass äußerer Erfolg ohne inneren Frieden wenig bedeutet.",
+                "The wellness economy is projected to reach €1.2 trillion across European markets by 2027, but this number tells only part of the story. Behind these figures lies a deeper truth: millions of people are choosing to invest in their inner transformation, recognizing that outer success means little without inner peace."
+              )}</p>
+              <p>{copy(
+                "ORIVE steht im Herzen dieser Bewegung. Wir bauen nicht einfach nur eine Plattform – wir schaffen ein Ökosystem, in dem diejenigen, die Heilung begleiten, mit denen zusammenfinden, die Transformation suchen. Wo bewusste Unternehmerinnen und Unternehmer Angebote aufbauen können, die sowohl der persönlichen Erfüllung als auch der gemeinsamen Weiterentwicklung dienen.",
+                "ORIVE exists at the heart of this movement. We're not just building a platform—we're nurturing an ecosystem where those who facilitate healing can connect with those seeking transformation. Where conscious entrepreneurs can build businesses that serve both personal fulfillment and collective evolution."
+              )}</p>
+            </div>
+
+            <div className="space-y-4">
+              <p>{copy(
+                "Das alte Paradigma lehrte Trennung – Geist vom Körper, Arbeit vom Sinn, Erfolg von Erfüllung. Das neue Paradigma erkennt Einheit. Unsere körperliche Gesundheit spiegelt unseren emotionalen Zustand wider. Unser beruflicher Erfolg reflektiert unsere innere Ausrichtung. Unsere äußere Welt formt sich aus unserer inneren Landschaft.",
+                "The old paradigm taught separation—mind from body, work from spirit, success from fulfillment. The new paradigm recognizes unity. Our physical health reflects our emotional state. Our business success mirrors our internal alignment. Our outer world manifests our inner landscape."
+              )}</p>
+              <p>{copy(
+                "Bei diesem Wandel geht es nicht darum, Schulmedizin oder klassisches Unternehmertum abzulehnen – sondern darum, über ihre Grenzen hinauszuwachsen. Es geht darum, altes Wissen mit moderner Innovation zu verbinden. Und darum, Leben und Unternehmen zu gestalten, die das gesamte Spektrum menschlicher Erfahrung würdigen.",
+                "This transformation isn't about rejecting conventional medicine or traditional business—it's about expanding beyond their limitations. It's about integrating ancient wisdom with modern innovation. It's about building lives and businesses that honor the full spectrum of human experience."
+              )}</p>
+              <p>{copy(
+                "Bei ORIVE glauben wir: Wenn Menschen heilen und im Einklang mit ihrer eigenen Wahrheit leben, schaffen sie ganz natürlich Wert für andere. Wenn Unternehmerinnen und Unternehmer aus Authentizität statt nach starren Formeln handeln, entstehen Angebote, die berühren und Bestand haben. Das ist das Fundament einer bewussten Wirtschaft – einer Wirtschaft, in der Wohlstand und Sinn Hand in Hand gehen.",
+                "At ORIVE, we believe that when individuals heal and align with their truth, they naturally create value for others. When entrepreneurs build from authenticity rather than formula, they create businesses that resonate and endure. This is the foundation of a conscious economy—one where prosperity and purpose dance together."
+              )}</p>
+            </div>
+
+            <div className="my-8 border-y border-slate-200/80 py-8 dark:border-white/10">
+              <p className="text-center leading-relaxed">
+                <span className="mb-3 block text-sm font-normal uppercase tracking-widest text-slate-400 dark:text-white/50">
+                  {copy("immer daran denken", "always remember")}
+                </span>
+                <span className="block bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] bg-clip-text text-4xl font-bold tracking-tight text-transparent md:text-5xl lg:text-6xl">
+                  {copy("Deine Reise zählt.", "Your Journey Matters.")}
+                </span>
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <h2 className="text-xl font-semibold text-[#01223F] dark:text-white">
+                {copy("Warum es ORIVE gibt", "Why ORIVE exists")}
+              </h2>
+              <p>{copy(
+                "Immer mehr Menschen suchen nach bewussten Wegen, um mit Stress, Schlaf und ihrer Gesundheit umzugehen – durch Atemarbeit, Meditation, Kälte, Klang und Bewegung. Doch genau diese Angebote sind heute über unzählige Websites, Instagram-Profile und Ticketportale verstreut und schwer zu finden.",
+                "More and more people are looking for conscious ways to navigate stress, sleep, and health—through breathwork, meditation, cold exposure, sound, and movement. Yet these offers are scattered across countless websites, Instagram profiles, and ticket platforms, making them hard to discover."
+              )}</p>
+              <p>{copy(
+                "ORIVE bringt diese Welt an einem Ort zusammen: als europäisches Verzeichnis für Facilitators und ihre Sessions, Workshops und Retreats – einfach durchsuchbar nach Ort, Praxis und Termin.",
+                "ORIVE brings this world together in one place: a European directory of facilitators and their sessions, workshops, and retreats—easily searchable by place, practice, and date."
+              )}</p>
+            </div>
+          </div>
         </div>
 
         <div className="mx-auto mt-14 max-w-7xl border-t border-slate-200/80 px-6 pt-12 dark:border-white/10 lg:px-8">

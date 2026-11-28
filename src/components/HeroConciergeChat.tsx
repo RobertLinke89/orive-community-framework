@@ -6,12 +6,43 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { getAnonClientToken } from "@/lib/anonClientToken";
-import { FREE_MONTHLY_CREDITS } from "@/lib/chatCreditEngine";
 
 // Search examples: the hero input searches all directory facilitators + offers (AI search) and opens the results in the chat.
 const CHIPS_DE = ["Eisbaden in Hamburg", "Yoga in München", "Breathwork Berlin", "Klangschalen Wien"];
 const CHIPS_EN = ["Ice bathing in Hamburg", "Yoga in Munich", "Breathwork Berlin", "Sound bath Vienna"];
 
+export function HeroDirectoryBadge() {
+  const { copy } = useLanguage();
+  const [dirTotal, setDirTotal] = useState<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/directory/stats")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && j && typeof j.total === "number" && j.total > 0) setDirTotal(j.total);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return (
+    <div className="mb-3 flex justify-center sm:mb-4 lg:mb-5">
+      <Link
+        href="/facilitators"
+        data-testid="hero-directory-cta"
+        className="group inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] px-4 py-1.5 text-xs font-bold text-white shadow-sm shadow-[#00CDAC]/25 transition hover:brightness-105 sm:px-5 sm:py-2 sm:text-sm"
+      >
+        {dirTotal
+          ? copy(`Alle ${dirTotal.toLocaleString("de-DE")} Facilitators entdecken`, `Discover all ${dirTotal.toLocaleString("en-GB")} facilitators`)
+          : copy("Alle Facilitators entdecken", "Discover all facilitators")}
+        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+      </Link>
+    </div>
+  );
+}
 
 export function HeroConciergeChat() {
   const { language, copy } = useLanguage();
@@ -20,14 +51,6 @@ export function HeroConciergeChat() {
   const chips = isDe ? CHIPS_DE : CHIPS_EN;
 
   const [input, setInput] = useState("");
-  const [dirTotal, setDirTotal] = useState<number | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/directory/stats").then((r) => (r.ok ? r.json() : null)).then((j) => { if (alive && j && typeof j.total === "number" && j.total > 0) setDirTotal(j.total); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
-
 
   function launch(raw: string) {
     const message = raw.trim();
@@ -41,7 +64,6 @@ export function HeroConciergeChat() {
     event.preventDefault();
     launch(input);
   }
-
 
   return (
     <div className="mx-auto w-full max-w-3xl px-2">
@@ -83,26 +105,6 @@ export function HeroConciergeChat() {
           </button>
         ))}
       </div>
-
-      <div className="mt-3 hidden lg:mt-5 lg:flex justify-center">
-        <Link
-          href="/facilitators"
-          data-testid="hero-directory-cta"
-          className="group inline-flex items-center gap-1.5 rounded-full bg-white/85 px-4 py-2 text-xs font-bold text-[#008975] shadow-sm ring-1 ring-[#00CDAC]/30 backdrop-blur transition hover:bg-white hover:ring-[#00CDAC]/60 dark:bg-white/10 dark:text-[#00CDAC] sm:text-sm"
-        >
-          {dirTotal
-            ? copy(`Alle ${dirTotal.toLocaleString("de-DE")} Facilitators entdecken`, `Discover all ${dirTotal.toLocaleString("en-GB")} facilitators`)
-            : copy("Alle Facilitators entdecken", "Discover all facilitators")}
-          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-        </Link>
-      </div>
-
-      <p className="mt-2 hidden lg:mt-4 lg:block text-center text-[11px] text-slate-500 dark:text-white/45">
-        {copy(
-          `KI-Suche über alle Facilitators und Angebote · ${FREE_MONTHLY_CREDITS} Anfragen pro Monat kostenlos, ohne Abo`,
-          `AI search across all facilitators and offers · ${FREE_MONTHLY_CREDITS} free requests per month, no subscription`
-        )}
-      </p>
     </div>
   );
 }

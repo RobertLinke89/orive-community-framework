@@ -483,11 +483,7 @@ export default function OriveChat() {
     if (sessionId === id) startNewChat();
   }
 
-  const balanceLabel = balance?.lifetime
-    ? copy("Unbegrenzt", "Unlimited")
-    : typeof balance?.remaining === "number"
-      ? copy(`${balance.remaining} Credits`, `${balance.remaining} credits`)
-      : copy("5 gratis / Monat", "5 free / month");
+  const balanceLabel = copy("Suche kostenfrei", "Free search");
 
   const empty = turns.length === 0;
 

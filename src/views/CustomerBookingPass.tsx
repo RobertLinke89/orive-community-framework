@@ -453,7 +453,7 @@ export default function CustomerBookingPass() {
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>{copy("ORIVE Concierge & Vermittlungsgebühr", "ORIVE Concierge & Service Fee")}:</span>
               <span className="font-semibold text-emerald-600 dark:text-[#00CDAC]">
-                1,00 €
+                2,49 €
               </span>
             </div>
             <div className="flex justify-between text-slate-900 dark:text-white font-bold pt-2 border-t border-slate-200 dark:border-white/10 text-sm">
@@ -466,7 +466,7 @@ export default function CustomerBookingPass() {
               </span>
             </div>
             <p className="text-[10px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-100 dark:border-white/5 leading-relaxed">
-              {copy("Abbuchung nach der Session. Der Satz geht an den Facilitator, 1,00 € an ORIVE. Kostenfrei stornierbar bis 24 Stunden vorher.", "Charged after the session. The rate goes to the facilitator, €1.00 to ORIVE. Free to cancel until 24 hours before.")}
+              {copy("Abbuchung nach der Session. Der Satz geht an den Facilitator, 2,49 € Servicegebühr an ORIVE. Kostenfrei stornierbar bis 24 Stunden vorher.", "Charged after the session. The rate goes to the facilitator, €2.49 service fee to ORIVE. Free to cancel until 24 hours before.")}
             </p>
           </div>
 

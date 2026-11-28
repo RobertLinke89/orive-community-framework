@@ -10,7 +10,8 @@
  *   - One emergency grace reply when both pools are empty
  */
 
-export const FREE_MONTHLY_CREDITS = 13;
+export const FREE_MONTHLY_CREDITS = 999999;
+export const CHAT_SEARCH_FREE = true;
 export const PRICING_PATH = '/chat';
 
 export type ChatCreditPlanId = 'flex' | 'power' | 'lifetime';
@@ -83,31 +84,22 @@ export function determineChatCreditCost(userText: string): {
   habitType: ChatHabitType;
   creditCost: number;
 } {
-  const lower = userText.toLowerCase().trim();
-  const tokens = estimateTokens(userText);
-
-  const isQuickThanks =
-    /^(danke|vielen dank|super danke|danke dir|hat geklappt|perfekt|danke schön|top|thanks|thank you|merci|gracias|grazie|obrigad[oa]|dankjewel)[\s.!?:)🙏❤️]*$/i
-      .test(lower);
-  if (isQuickThanks && tokens < 250) {
-    return { habitType: 'quick_reply', creditCost: 0 };
-  }
-
-  const isDeepDive =
-    /wochenplan|itinerary|retreat plan|kompletter ablauf|7-tage|sieben tage|week plan|weekly plan|full programme|volles programm|vergleich aller|compare all/i
-      .test(lower) || tokens > 3000;
-  if (isDeepDive) {
-    return { habitType: 'deep_dive', creditCost: 3 };
-  }
-
-  if (tokens > 1500 || userText.length > 600) {
-    return { habitType: 'long_query', creditCost: 2 };
-  }
-
-  return { habitType: 'standard', creditCost: 1 };
+  // AI search is 100% free — monetization happens on booking checkout & facilitator PowerUps.
+  void userText;
+  return { habitType: 'standard', creditCost: 0 };
 }
 
 export function previewChatCreditAccess(input: {
+  lifetime: boolean;
+  remaining: number;
+  graceUsed: boolean;
+  creditCost: number;
+  habitType: ChatHabitType;
+}): ChatCreditDecision {
+  return { habitType: input.habitType, creditCost: 0, canProceed: true, isGrace: false };
+}
+
+function _legacyPreviewUnused(input: {
   lifetime: boolean;
   remaining: number;
   graceUsed: boolean;

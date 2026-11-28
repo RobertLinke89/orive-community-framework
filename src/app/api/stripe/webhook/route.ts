@@ -9,6 +9,7 @@ import { getBooking, listBookings, markBookingChargeFailed, markBookingCharged, 
 import { confirmSetupSession } from '@/lib/settlement';
 import { findStripeAccount } from '@/lib/facilitatorPayout';
 import { grantChatCredits, resolveChatCreditPlan } from '@/lib/chatCredits';
+import { getSupabaseAdmin, logFormationAudit, triggerN8nWebhook } from '@/lib/formation';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +67,63 @@ export async function POST(req: Request) {
             stripeCustomerId: customerId,
           });
         }
+        return NextResponse.json({ received: true });
+      }
+      if (session.metadata?.type === 'orive_formation' && session.metadata.caseId) {
+        const caseId = session.metadata.caseId;
+        const admin = getSupabaseAdmin();
+
+        // Idempotency guard via existing stripe_webhook_events table
+        const { error: dedupeErr } = await admin.from('stripe_webhook_events').insert({
+          event_id: event.id,
+          event_type: event.type,
+        });
+        if (dedupeErr && dedupeErr.code === '23505') {
+          return NextResponse.json({ received: true, deduplicated: true });
+        }
+
+        const paymentIntentId =
+          typeof session.payment_intent === 'string'
+            ? session.payment_intent
+            : session.payment_intent?.id ?? null;
+
+        const { data: updated } = await admin
+          .from('formation_cases')
+          .update({
+            status: 'paid',
+            paid_at: new Date().toISOString(),
+            stripe_payment_intent_id: paymentIntentId,
+          })
+          .eq('id', caseId)
+          .eq('status', 'payment_pending')
+          .select('id')
+          .maybeSingle();
+
+        if (updated) {
+          await logFormationAudit(admin, {
+            case_id: caseId,
+            actor_type: 'stripe',
+            actor_id: event.id,
+            event_type: 'payment_confirmed',
+            from_status: 'payment_pending',
+            to_status: 'paid',
+            payload: {
+              stripe_session_id: session.id,
+              payment_intent_id: paymentIntentId,
+              amount_total: session.amount_total,
+            },
+          });
+
+          try {
+            await triggerN8nWebhook('formation/on-paid', {
+              case_id: caseId,
+              stripe_session_id: session.id,
+            });
+          } catch (n8nErr) {
+            console.error('[Stripe Webhook] n8n formation/on-paid trigger failed:', n8nErr);
+          }
+        }
+
         return NextResponse.json({ received: true });
       }
       const bookingId = session.metadata?.bookingId;

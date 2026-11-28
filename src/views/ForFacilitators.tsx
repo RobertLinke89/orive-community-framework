@@ -17,6 +17,7 @@ import {
   Shield,
 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { FacilitatorMonetizationSection } from "@/components/FacilitatorMonetizationSection";
 
 export default function ForFacilitators() {
   const { language, copy } = useLanguage();
@@ -80,10 +81,10 @@ export default function ForFacilitators() {
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                href="#story"
+                href="#preise"
                 className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-white border border-slate-200 text-[#01223F] text-sm font-semibold tracking-normal hover:bg-slate-50 transition-colors dark:bg-white/10 dark:border-white/15 dark:text-white dark:hover:bg-white/15"
               >
-                {copy("Mehr erfahren", "Learn more")}
+                {copy("Preise & PowerUps", "Pricing & PowerUps")}
                 <ArrowDown className="w-4 h-4" />
               </Link>
             </div>
@@ -91,15 +92,15 @@ export default function ForFacilitators() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-16 w-full rounded-2xl bg-white/85 dark:bg-[#01223F]/80 backdrop-blur-md border border-white/70 dark:border-white/10 px-4 py-6 text-center">
               <div>
                 <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">0 €</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("Monatliche Fixgebühr", "Monthly fixed fee")}</div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("bis 10 Buchungen/Monat · 0 % Provision", "up to 10 bookings/mo · 0% commission")}</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[#00CDAC]">Stripe</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("Zahlung bei ORIVE-Buchungen", "Payment on ORIVE bookings")}</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-[#00CDAC]">29 € / Mo.</div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("dezk Pro · unbegrenzte Buchungen", "dezk Pro · unlimited bookings")}</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">{copy("Ohne Karte", "No card")}</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("für die Registrierung", "to create an account")}</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">{copy("ab 39 €", "from €39")}</div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("Reichweiten-Boosts & PowerUps", "Reach boosts & PowerUps")}</div>
               </div>
             </div>
 
@@ -567,6 +568,12 @@ export default function ForFacilitators() {
 
 
         {/* ========================================================================= */}
+        {/* 4c. PREISE, REICHWEITEN-BOOST & POWERUPS                                  */}
+        {/* ========================================================================= */}
+        <FacilitatorMonetizationSection />
+
+
+        {/* ========================================================================= */}
         {/* 5. STORYLINE CHAPTER 4: DIE EINLADUNG / FINAL CALL TO ACTION             */}
         {/* ========================================================================= */}
         <section className="py-24 sm:py-32 relative overflow-hidden bg-slate-900 text-white">
@@ -580,7 +587,7 @@ export default function ForFacilitators() {
             </h2>
 
             <p className="text-base sm:text-lg text-slate-300 font-light max-w-xl mx-auto mb-10 leading-relaxed">
-              {copy("Lege dein Profil an und liste dein erstes Angebot. Keine monatliche Gebühr, keine Kreditkarte.", "Create your profile and list your first offering. No monthly fee, no credit card.")}
+              {copy("Starte kostenlos bis 10 Buchungen pro Monat bei 0 % Provision – danach optional 29 €/Monat Pro oder PowerUps nach Bedarf.", "Start free up to 10 bookings per month at 0% commission – then optional €29/month Pro or PowerUps as needed.")}
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">

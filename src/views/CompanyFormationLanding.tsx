@@ -1,56 +1,45 @@
 "use client";
 
-import { useRouter } from 'next/navigation';
-import { useState } from "react";
 import Link from "next/link";
-import { 
-  Check, 
-  Search, 
-  FileText, 
-  Clock, 
-  Building2, 
-  ShieldCheck, 
-  Send, 
-  ArrowRight, 
-  Sparkles, 
-  Scale, 
-  Landmark, 
-  Lock, 
-  Award, 
-  Zap, 
-  CreditCard, 
-  ChevronRight,
-  Globe2,
-  FileCheck2,
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  Check,
   CheckCircle2,
-  BadgeCheck,
-  Star,
-  Calendar,
-  Briefcase,
-  TrendingUp,
-  Shield,
+  CreditCard,
+  Database,
+  FileCheck2,
+  FileText,
   HelpCircle,
-  Users,
+  KeyRound,
+  Lock,
   Rocket,
-  Percent,
-  CircleDollarSign,
-  Heart,
-  type LucideIcon
+  Scale,
+  Search,
+  Server,
+  ShieldCheck,
+  TrendingUp,
+  UserCheck,
+  type LucideIcon,
 } from "lucide-react";
 import { Layout } from "@/components/Layout";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { useLanguage } from "@/hooks/useLanguage";
 
-function BrandMark({
-  src,
-  className = "h-4 w-4",
-}: {
-  src: string;
-  className?: string;
-}) {
+type CountryCode = "DE" | "AT" | "ES" | "PT" | "NL" | "CY";
+
+function BrandMark({ src, className = "h-3.5 w-3.5" }: { src: string; className?: string }) {
   return (
     <span
       aria-hidden
@@ -69,904 +58,699 @@ function BrandMark({
   );
 }
 
-const FORMATION_PARTNERS = [
-  { name: "Qonto", logo: "/partners/qonto.svg" },
-  { name: "Revolut Business", logo: "/partners/revolut.svg" },
-  { name: "Wise Business", logo: "/partners/wise.svg" },
-  { name: "Deutsche Bank", logo: "/partners/deutschebank.svg" },
-  { name: "Stripe Payments", logo: "/partners/stripe.svg" },
-] as const;
+const TRUST_BADGES = [
+  {
+    svg: "/partners/eidas.svg",
+    labelDe: "eIDAS · IDnow KYC",
+    labelEn: "eIDAS · IDnow KYC",
+    tipDe: "Rechtssichere Identifizierung über IDnow. Ausweiskopien werden niemals in unserer Datenbank gespeichert.",
+    tipEn: "Compliant identity verification via IDnow. ID scans are never stored in our database.",
+  },
+  {
+    svg: "/partners/stripe.svg",
+    labelDe: "Stripe PCI-DSS",
+    labelEn: "Stripe PCI-DSS",
+    tipDe: "Optionale Upgrades laufen ausschließlich über Stripe Checkout — keine Kreditkartendaten bei ORIVE.",
+    tipEn: "Optional upgrades run exclusively via Stripe Checkout — no card data touches ORIVE.",
+  },
+  {
+    svg: "/partners/europeanunion.svg",
+    labelDe: "EU-Hosting · DSGVO",
+    labelEn: "EU Hosting · GDPR",
+    tipDe: "Alle Daten und dein privater Dokumentensafe liegen zugriffsgeschützt (RLS) auf EU-Servern.",
+    tipEn: "All data and your private document vault are stored on EU servers with strict RLS.",
+  },
+  {
+    icon: FileCheck2,
+    labelDe: "Human-in-the-Loop",
+    labelEn: "Human-in-the-Loop",
+    tipDe: "Ab Professional prüft ein Mensch dein fertiges PDF-Paket vor Auslieferung auf Vollständigkeit.",
+    tipEn: "From Professional upward, a human reviews your finished PDF pack before release.",
+  },
+  {
+    icon: Scale,
+    labelDe: "StBerG- & RDG-konform",
+    labelEn: "StBerG & RDG Compliant",
+    tipDe: "Klare Trennung: strukturierte Vorbereitung & geführtes Self-Filing statt unerlaubter Steuerberatung.",
+    tipEn: "Clear legal boundary: structured preparation & guided self-filing, no legal grey zones.",
+  },
+];
 
-const HERO_TRUST_BADGES = [
+const WHY_DIGITAL: Array<{ icon: LucideIcon; titleDe: string; titleEn: string; descDe: string; descEn: string }> = [
   {
-    labelDe: "eIDAS 2.0",
-    labelEn: "eIDAS 2.0",
-    logo: "/partners/eidas.svg",
-    tipDe: "Rechtssichere Video-Identifikation und digitale Notarbeglaubigung nach eIDAS 2.0.",
-    tipEn: "Legally binding video identification and digital notarization under eIDAS 2.0.",
+    icon: Rocket,
+    titleDe: "0 € Einstieg statt Fehlgründung",
+    titleEn: "€0 Start instead of costly mistakes",
+    descDe: "Kein Notar, kein Stammkapital. Du startest kostenlos mit deinem Einzelunternehmen statt zu früh eine teure GmbH zu gründen.",
+    descEn: "No notary, no share capital. Start free as a sole proprietor instead of over-incorporating too early.",
   },
   {
-    labelDe: "EU BRIS",
-    labelEn: "EU BRIS",
-    logo: "/partners/europeanunion.svg",
-    tipDe: "Kopplung an das europäische Unternehmensregister BRIS inkl. EUID.",
-    tipEn: "Connected to the European Business Registers Interconnection System (BRIS) with EUID.",
+    icon: Search,
+    titleDe: "Weniger Fehler bei Amt & ELSTER",
+    titleEn: "Fewer filing mistakes",
+    descDe: "Geführte Erfassung inkl. Namenscheck, WZ-Code-Hinweis & Kleinunternehmer-Prüfung (§ 19 UStG) statt Formular-Rätsel.",
+    descEn: "Guided intake with live name check, activity code hints & VAT threshold clarity instead of guesswork.",
   },
   {
-    labelDe: "ISO 27001",
-    labelEn: "ISO 27001",
-    logo: "/partners/iso27001.svg",
-    tipDe: "Informationssicherheit nach ISO 27001 – DSGVO-konforme Datenverarbeitung.",
-    tipEn: "Information security aligned with ISO 27001 — GDPR-compliant data handling.",
+    icon: FileCheck2,
+    titleDe: "Deterministisch + Menschlich geprüft",
+    titleEn: "Deterministic + Human-reviewed",
+    descDe: "Deine PDFs werden 1:1 aus validierten Feldern erzeugt (0 % KI-Halluzination) und auf Wunsch von unserem Ops-Team geprüft.",
+    descEn: "PDFs are generated 1:1 from validated fields (zero hallucination) and human-reviewed before release.",
   },
   {
-    labelDe: "Abnahmegarantie",
-    labelEn: "Acceptance guarantee",
-    logo: "/partners/guarantee.svg",
-    tipDe: "100 % Genehmigungsgarantie — bei Ablehnung Geld zurück.",
-    tipEn: "100% approval guarantee — money back if the filing is rejected.",
+    icon: ShieldCheck,
+    titleDe: "Volle Planbarkeit & Audit-Log",
+    titleEn: "Predictable & audit-logged",
+    descDe: "Jeder Schritt ist live im Dashboard sichtbar und mit Zeitstempel sowie SHA-256-Prüfsumme revisionssicher dokumentiert.",
+    descEn: "Every step is tracked live in your dashboard with timestamps and SHA-256 document checksums.",
   },
-] as const;
+];
 
-function JurisdictionCriterion({
-  icon: Icon,
-  label,
-  value,
-  tip,
-}: {
+const PILLARS = [
+  {
+    num: "01",
+    icon: Rocket,
+    titleDe: "Starten (0 € Vorbereitung)",
+    titleEn: "Start (€0 Preparation)",
+    itemsDe: [
+      { title: "Live-Namenscheck", body: "Sofortige Prüfung auf Rechtsformzusätze (§ 18 HGB), Heilberufs-Begriffe, 28.000+ ORIVE-Facilitators & .de/.com-Domains." },
+      { title: "Geführter Assistent ohne Login-Wand", body: "In 5 klaren Schritten mit mitwachsendem Live-Dossier — direkt abschließbar ohne vorherige Registrierung." },
+      { title: "Deterministisches DE-PDF-Paket", body: "Aus deinen validierten Angaben entsteht serverseitig dein strukturiertes Einreichungspaket für Gewerbeamt & ELSTER." },
+    ],
+    itemsEn: [
+      { title: "Live Name Check", body: "Instant check for legal suffixes, regulated health titles, 28,000+ ORIVE facilitators & .de/.com domains." },
+      { title: "Guided Assistant without Login Wall", body: "5 clear steps with a live dossier — complete directly without prior account creation." },
+      { title: "Deterministic DE PDF Pack", body: "Server-side PDF generation directly from your validated fields for trade office & ELSTER." },
+    ],
+  },
+  {
+    num: "02",
+    icon: ShieldCheck,
+    titleDe: "Absichern (KYC, HITL & Dokumentensafe)",
+    titleEn: "Comply (KYC, HITL & Private Vault)",
+    itemsDe: [
+      { title: "IDnow Identifizierung (KYC)", body: "Rechtssichere Online-Identifizierung in ca. 5 Minuten. Ausweisdaten bleiben geschützt bei IDnow." },
+      { title: "Human-in-the-Loop Freigabe", body: "Unser internes Team prüft Angaben, WZ-Code & Vollständigkeit persönlich — bei Rückfragen meldest du dich direkt im Dashboard." },
+      { title: "Privater EU-Dokumentensafe", body: "Alle PDFs liegen verschlüsselt im privaten Storage mit Row-Level Security und kurzlebigen 5-Minuten-Download-Links." },
+    ],
+    itemsEn: [
+      { title: "IDnow Verification (KYC)", body: "Compliant online verification in ~5 minutes. ID scans remain safely with IDnow." },
+      { title: "Human-in-the-Loop Approval", body: "Our internal ops team reviews completeness and activity codes before releasing your documents." },
+      { title: "Private EU Document Vault", body: "All PDFs are stored encrypted with Row-Level Security and 5-minute signed download links." },
+    ],
+  },
+  {
+    num: "03",
+    icon: TrendingUp,
+    titleDe: "Wachsen (ORIVE Ökosystem)",
+    titleEn: "Grow (ORIVE Ecosystem)",
+    itemsDe: [
+      { title: "ORIVE Facilitator-Profil", body: "Nahtlose Verknüpfung mit deinem Profil im europäischen ORIVE-Verzeichnis für Sessions, Workshops & Retreats." },
+      { title: "Saubere Basis für Steuerberater & Bank", body: "Mit deinem strukturierten Dossier und Nachweis-Safe eröffnest du dein Geschäftskonto und übergibst sauber an Steuerberater." },
+    ],
+    itemsEn: [
+      { title: "ORIVE Facilitator Profile", body: "Seamless link to your profile in the European ORIVE directory for sessions, workshops & retreats." },
+      { title: "Clean Foundation for Bank & Tax Advisor", body: "Use your structured dossier and vault to open a business account or onboard a tax advisor effortlessly." },
+    ],
+  },
+];
+
+const DOCUMENT_BLOCKS = [
+  {
+    icon: Search,
+    titleDe: "Namenscheck-Protokoll",
+    titleEn: "Name Check Protocol",
+    metaDe: "Rechtsform · Verzeichnis · .de/.com",
+    metaEn: "Legal form · Directory · .de/.com",
+    badge: "Check",
+  },
+  {
+    icon: FileText,
+    titleDe: "Validiertes Stammdaten-Dossier",
+    titleEn: "Validated Master Data Dossier",
+    metaDe: "Person · Anschrift · Tätigkeit · Beginn",
+    metaEn: "Person · Address · Activity · Start",
+    badge: "PDF",
+  },
+  {
+    icon: FileCheck2,
+    titleDe: "Gewerbeanmeldung Vorlage (GewA 1)",
+    titleEn: "Trade Registration Draft (GewA 1)",
+    metaDe: "Falls gewerblich (§ 14 GewO)",
+    metaEn: "If trade activity applies",
+    badge: "Vorlage",
+  },
+  {
+    icon: Scale,
+    titleDe: "ELSTER Ausfüllhilfe & Leitfaden",
+    titleEn: "ELSTER Filing Guide",
+    metaDe: "Steuerliche Erfassung · § 19 UStG",
+    metaEn: "Tax registration · VAT option",
+    badge: "Guide",
+  },
+  {
+    icon: UserCheck,
+    titleDe: "IDnow KYC-Nachweis",
+    titleEn: "IDnow KYC Proof",
+    metaDe: "Verifizierungs-ID · ab Professional",
+    metaEn: "Verification ID · from Professional",
+    badge: "KYC",
+  },
+  {
+    icon: Lock,
+    titleDe: "Unveränderliches Audit-Log",
+    titleEn: "Immutable Audit Log",
+    metaDe: "Zeitstempel · SHA-256 · Freigabe",
+    metaEn: "Timestamps · SHA-256 · Approval",
+    badge: "Nachweis",
+  },
+];
+
+const STEPS: Array<{
+  num: string;
   icon: LucideIcon;
-  label: string;
-  value: string;
-  tip: string;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className="flex items-center gap-2 text-left rounded-md px-2 py-1.5 w-full hover:bg-[#F7F7F7] dark:hover:bg-white/[0.04] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00CDAC]/50"
-        >
-          <Icon
-            className="w-3.5 h-3.5 text-[#017F80] dark:text-[#00CDAC] shrink-0"
-            strokeWidth={1.5}
-          />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[9px] uppercase tracking-[0.14em] font-semibold text-slate-400 leading-none">
-              {label}
-            </span>
-            <span className="block text-xs font-semibold text-[#01223F] dark:text-white truncate mt-0.5">
-              {value}
-            </span>
-          </span>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-[260px] text-xs leading-relaxed">
-        <p className="font-semibold mb-0.5">{label}</p>
-        <p className="text-muted-foreground">{tip}</p>
-      </TooltipContent>
-    </Tooltip>
-  );
-}
+  titleDe: string;
+  titleEn: string;
+  timeDe: string;
+  timeEn: string;
+  actorDe: string;
+  actorEn: string;
+  outputDe: string;
+  outputEn: string;
+  tipDe: string;
+  tipEn: string;
+}> = [
+  {
+    num: "01",
+    icon: Search,
+    titleDe: "Namenscheck",
+    titleEn: "Name Check",
+    timeDe: "Sofort",
+    timeEn: "Instant",
+    actorDe: "Du · Live-API",
+    actorEn: "You · Live API",
+    outputDe: "Rechtsform- & .de/.com-Ergebnis",
+    outputEn: "Legal & .de/.com status",
+    tipDe: "Live-Prüfung auf Rechtsformzusätze (§ 18 HGB), geschützte Heilberufs-Begriffe, 28.000+ ORIVE-Facilitators & .de/.com-Domains.",
+    tipEn: "Live check for legal suffixes, regulated health titles, 28,000+ ORIVE facilitators & .de/.com domains.",
+  },
+  {
+    num: "02",
+    icon: CreditCard,
+    titleDe: "Intake (0 €)",
+    titleEn: "Intake (€0)",
+    timeDe: "10 Min.",
+    timeEn: "10 min",
+    actorDe: "Geführter Assistent",
+    actorEn: "Guided Assistant",
+    outputDe: "Validiertes Live-Dossier + Magic-Link",
+    outputEn: "Validated dossier + Magic Link",
+    tipDe: "Geführte Datenerfassung ohne Login-Wand. Starter dauerhaft kostenlos (0 €), optionale HITL-Upgrades PCI-konform über Stripe.",
+    tipEn: "Guided intake with zero login wall. Starter is €0 forever; optional HITL upgrades via Stripe.",
+  },
+  {
+    num: "03",
+    icon: UserCheck,
+    titleDe: "IDnow KYC",
+    titleEn: "IDnow KYC",
+    timeDe: "5 Min.",
+    timeEn: "5 min",
+    actorDe: "Du + IDnow (eIDAS)",
+    actorEn: "You + IDnow (eIDAS)",
+    outputDe: "Verifizierungs-ID (keine Ausweiskopie bei ORIVE)",
+    outputEn: "Verification ID (no ID scan stored at ORIVE)",
+    tipDe: "Ab Professional: persönlicher IDnow-Link per E-Mail & im Dashboard zur rechtssicheren Online-Identifizierung.",
+    tipEn: "From Professional: personal IDnow verification link via email & dashboard.",
+  },
+  {
+    num: "04",
+    icon: FileCheck2,
+    titleDe: "PDF & Review",
+    titleEn: "PDF & Review",
+    timeDe: "1–2 Tage",
+    timeEn: "1–2 days",
+    actorDe: "Server + Mensch (HITL)",
+    actorEn: "Server + Human (HITL)",
+    outputDe: "SHA-256 PDF-Paket im privaten Safe",
+    outputEn: "SHA-256 PDF pack in private vault",
+    tipDe: "Deterministisches PDF-Paket aus deinen validierten Daten (0 % KI-Halluzination) + persönliche Human-in-the-Loop-Freigabe.",
+    tipEn: "Deterministic PDF pack from validated fields (zero hallucination) + human-in-the-loop approval.",
+  },
+  {
+    num: "05",
+    icon: FileText,
+    titleDe: "Einreichung",
+    titleEn: "Submission",
+    timeDe: "15 Min.",
+    timeEn: "15 min",
+    actorDe: "Du (Self-Filing)",
+    actorEn: "You (Self-Filing)",
+    outputDe: "Gewerbeamt & ELSTER Schritt-für-Schritt",
+    outputEn: "Trade office & ELSTER step-by-step",
+    tipDe: "Download im privaten EU-Dokumentensafe inkl. exakter Ausfüllhilfe für Gewerbeamt (GewA 1) & ELSTER — 100 % StBerG-konform.",
+    tipEn: "Download from your private EU vault with exact filing guide for trade office & ELSTER.",
+  },
+];
 
-const countryAustria = "/countries/austria.jpg";
-const countryCyprus = "/countries/cyprus.jpg";
-const countryGermany = "/countries/germany.jpg";
-const countrySpain = "/countries/spain.jpg";
-const countryFrance = "/countries/france.jpg";
-const countryItaly = "/countries/italy.jpg";
-const countryNetherlands = "/countries/netherlands.jpg";
-const countryPoland = "/countries/poland.jpg";
-const countryPortugal = "/countries/portugal.jpg";
-
-interface CountryItem {
-  code: string;
-  nameDe: string;
-  nameEn: string;
+const COUNTRIES: Array<{
+  code: CountryCode;
+  region: "dach" | "south" | "benelux";
   flag: string;
   image: string;
-  legalForm: string;
-  /** Short card label */
-  taxShort: string;
-  capitalShort: string;
-  timeShort: string;
-  bestForShortDe: string;
-  bestForShortEn: string;
-  highlightShortDe: string;
-  highlightShortEn: string;
-  /** Full detail for tooltips */
-  taxRate: string;
-  minCapital: string;
-  processTime: string;
-  highlightDe: string;
-  highlightEn: string;
-  bestForDe: string;
-  bestForEn: string;
-  documents: string[];
-}
-
-const countries: CountryItem[] = [
-  {
-    code: "EU",
-    nameDe: "EU Inc. (28. Regime)",
-    nameEn: "EU Inc. (28th Regime)",
-    flag: "🇪🇺",
-    image: countryGermany,
-    legalForm: "EU Cross-Border Entity",
-    taxShort: "Lokal / PE",
-    capitalShort: "ab 1 €",
-    timeShort: "24–48 Std.",
-    bestForShortDe: "EU-weit digital",
-    bestForShortEn: "EU digital",
-    highlightShortDe: "eIDAS 2.0",
-    highlightShortEn: "eIDAS 2.0",
-    taxRate: "Harmonisiert / Lokale Betriebsstätte",
-    minCapital: "ab 1 €",
-    processTime: "24–48 Stunden (100% digital)",
-    highlightDe: "EU-weite Niederlassungsfreiheit & eIDAS 2.0 Legitimation",
-    highlightEn: "EU-wide freedom of establishment & eIDAS 2.0 digital cert",
-    bestForDe: "Digitale Dienstleister, Facilitators, grenzüberschreitende Coaches",
-    bestForEn: "Digital service providers, facilitators, cross-border coaches",
-    documents: [
-      "EU Company Certificate (EUCC / Richtlinie (EU) 2025/25)",
-      "Standard-Digitalsatzung (Richtlinie (EU) 2019/1151)",
-      "Digitale EU-Gründungsvollmacht (Digital EU PoA)",
-      "BRIS-Registerkopplung & Europäische Kennung (EUID)",
-      "UBO-Transparenzregisterzertifikat"
-    ]
-  },
+  nameDe: string;
+  nameEn: string;
+  form: string;
+  live: boolean;
+  durationDe: string;
+  durationEn: string;
+  officialFeeDe: string;
+  officialFeeEn: string;
+  taxHighlightDe: string;
+  taxHighlightEn: string;
+  advantagesDe: string[];
+  advantagesEn: string[];
+  tipDe: string;
+  tipEn: string;
+}> = [
   {
     code: "DE",
+    region: "dach",
+    flag: "🇩🇪",
+    image: "/countries/germany.jpg",
     nameDe: "Deutschland",
     nameEn: "Germany",
-    flag: "🇩🇪",
-    image: countryGermany,
-    legalForm: "GmbH oder UG (haftungsbeschränkt)",
-    taxShort: "ca. 28–30%",
-    capitalShort: "1 € / 12.500 €",
-    timeShort: "5–8 Tage",
-    bestForShortDe: "DACH & Enterprise",
-    bestForShortEn: "DACH & enterprise",
-    highlightShortDe: "Bonität",
-    highlightShortEn: "Credibility",
-    taxRate: "15% KSt + GewSt (eff. ca. 28–30%)",
-    minCapital: "1 € (UG) / 12.500 € (GmbH Teilerbringung)",
-    processTime: "5–8 Werktage",
-    highlightDe: "Höchste internationale Bonität & Marktreputation",
-    highlightEn: "Highest international credibility & market trust",
-    bestForDe: "Unternehmen mit Fokus auf den DACH-Raum & institutionelle Partner",
-    bestForEn: "Businesses targeting the DACH region & enterprise clients",
-    documents: [
-      "Handelsregisterauszug (Amtsgericht)",
-      "Notarielle Gründungsurkunde & Gesellschaftervertrag",
-      "Gesellschafterliste & UBO-Eintragung",
-      "Steuerliche Erfassung & USt-IdNr.",
-      "Gewerbeanmeldung"
-    ]
+    form: "Einzelunternehmen (Freiberufler / Gewerbe)",
+    live: true,
+    durationDe: "1–3 Tage",
+    durationEn: "1–3 days",
+    officialFeeDe: "0 € / 20–60 €",
+    officialFeeEn: "€0 / €20–60",
+    taxHighlightDe: "§ 19 UStG (0 % USt.)",
+    taxHighlightEn: "§ 19 VAT exempt",
+    advantagesDe: [
+      "0 € Starter-Paket & sofortiger Online-Start ohne Login",
+      "Kein Notar, kein Stammkapital, kein Handelsregister",
+      "Klare Trennung Freiberufler (§ 18 EStG) vs. Gewerbe",
+    ],
+    advantagesEn: [
+      "€0 Starter pack & instant online start without login wall",
+      "No notary, no share capital, no commercial register",
+      "Clear Freelancer vs. Trade classification guidance",
+    ],
+    tipDe: "Live: Benötigt DE-Wohnsitz & Steuer-ID. Freiberufler zahlen 0 € Amtsgebühr.",
+    tipEn: "Live: Requires German residence & Tax ID. Freelancers pay €0 government fees.",
   },
   {
     code: "AT",
+    region: "dach",
+    flag: "🇦🇹",
+    image: "/countries/austria.jpg",
     nameDe: "Österreich",
     nameEn: "Austria",
-    flag: "🇦🇹",
-    image: countryAustria,
-    legalForm: "GmbH (FlexKapG-ready)",
-    taxShort: "23%",
-    capitalShort: "5.000 €",
-    timeShort: "5–7 Tage",
-    bestForShortDe: "AT Facilitators",
-    bestForShortEn: "AT facilitators",
-    highlightShortDe: "Banken-Hub",
-    highlightShortEn: "Banking hub",
-    taxRate: "23% Körperschaftsteuer",
-    minCapital: "5.000 € (Gründungsprivileg) / 10.000 €",
-    processTime: "5–7 Werktage",
-    highlightDe: "Erstklassige Bankeninfrastruktur & zentraleuropäischer Hub",
-    highlightEn: "First-class banking infrastructure & Central European hub",
-    bestForDe: "Österreichische Facilitators, Therapeuten & Studios",
-    bestForEn: "Austrian facilitators, therapists, and studio practices",
-    documents: [
-      "Firmenbuchauszug (Landesgericht)",
-      "Errichtungserklärung / Gesellschaftsvertrag",
-      "Musterzeichnung & Gesellschafterbeschluss",
-      "Finanzamts-Steuernummer & UID-Nummer",
-      "Gewerbeberechtigungsnachweis"
-    ]
-  },
-  {
-    code: "CY",
-    nameDe: "Zypern",
-    nameEn: "Cyprus",
-    flag: "🇨🇾",
-    image: countryCyprus,
-    legalForm: "Private Limited Company (Ltd.)",
-    taxShort: "12,5%",
-    capitalShort: "ab 1.000 €",
-    timeShort: "3–5 Tage",
-    bestForShortDe: "Online & IP",
-    bestForShortEn: "Online & IP",
-    highlightShortDe: "Steueroptimiert",
-    highlightShortEn: "Tax-optimized",
-    taxRate: "12,5% KSt (eine der niedrigsten der EU)",
-    minCapital: "ab 1.000 € (empfohlen)",
-    processTime: "3–5 Werktage",
-    highlightDe: "EU-konforme Steueroptimierung & Non-Dom-Vorteile",
-    highlightEn: "EU-compliant tax optimization & non-dom benefits",
-    bestForDe: "Internationale Online-Akademien, IP-Assets & Remote-Services",
-    bestForEn: "International online academies, IP holding & remote services",
-    documents: [
-      "Certificate of Incorporation (Registrar of Companies)",
-      "Memorandum & Articles of Association",
-      "Certificate of Directors, Secretary & Registered Office",
-      "Tax Identification Code (TIC) & VAT Number",
-      "Share Certificates"
-    ]
+    form: "Einzelunternehmen (EPU)",
+    live: false,
+    durationDe: "2–5 Tage",
+    durationEn: "2–5 days",
+    officialFeeDe: "0 € (NeuFöG)",
+    officialFeeEn: "€0 (NeuFöG)",
+    taxHighlightDe: "Kleinunternehmer & Pauschale",
+    taxHighlightEn: "Small-biz VAT exempt",
+    advantagesDe: [
+      "Vollständig digital über ID Austria & GISA anmeldbar",
+      "NeuFöG-Befreiung spart amtliche Gründungsgebühren",
+      "Einfache Einnahmen-Ausgaben-Rechnung ohne Bilanzpflicht",
+    ],
+    advantagesEn: [
+      "Fully digital filing via ID Austria & GISA",
+      "NeuFöG waives official startup registration fees",
+      "Simple cash-basis accounting without balance sheet",
+    ],
+    tipDe: "In Vorbereitung: GISA/USP & FinanzOnline (ID Austria).",
+    tipEn: "Coming soon: GISA/USP & FinanzOnline (ID Austria).",
   },
   {
     code: "ES",
+    region: "south",
+    flag: "🇪🇸",
+    image: "/countries/spain.jpg",
     nameDe: "Spanien",
     nameEn: "Spain",
-    flag: "🇪🇸",
-    image: countrySpain,
-    legalForm: "Sociedad Limitada (S.L.)",
-    taxShort: "15% Startup",
-    capitalShort: "ab 1 €",
-    timeShort: "5–7 Tage",
-    bestForShortDe: "Retreats & Südeu.",
-    bestForShortEn: "Retreats & South EU",
-    highlightShortDe: "Startup-Gesetz",
-    highlightShortEn: "Startup Law",
-    taxRate: "15% für neue Startups (reg. 25%)",
-    minCapital: "ab 1 € (Ley Crea y Crece)",
-    processTime: "5–7 Werktage",
-    highlightDe: "Startup-Gesetz & Digital Nomad Visum Kompatibilität",
-    highlightEn: "Startup Law benefits & Digital Nomad Visa synergy",
-    bestForDe: "Retreat-Veranstalter, Lifestyle-Unternehmer & Coaches in Südeuropa",
-    bestForEn: "Retreat organizers, lifestyle entrepreneurs & southern EU practices",
-    documents: [
-      "Escritura Pública de Constitución",
-      "Certificado del Registro Mercantil Central",
-      "Número de Identificación Fiscal (NIF/CIF)",
-      "Estatutos Sociales",
-      "Certificado de Titularidad Real"
-    ]
+    form: "Autónomo",
+    live: false,
+    durationDe: "2–4 Tage",
+    durationEn: "2–4 days",
+    officialFeeDe: "0 € Anmeldung",
+    officialFeeEn: "€0 filing",
+    taxHighlightDe: "Tarifa Plana (~80 €/M.)",
+    taxHighlightEn: "Tarifa Plana (~€80/mo)",
+    advantagesDe: [
+      "Stark reduzierte Sozialabgaben (Tarifa Plana) im 1. Jahr",
+      "Komplette Remote-Abwicklung über Partner-Gestoría",
+      "Ideal für Retreat- & Workshop-Anbieter in Südeuropa",
+    ],
+    advantagesEn: [
+      "Heavily reduced social security (Tarifa Plana) in year 1",
+      "Full remote setup via licensed partner Gestoría",
+      "Ideal for retreat & workshop facilitators in Southern Europe",
+    ],
+    tipDe: "In Vorbereitung: Über Partner-Gestoría (benötigt NIE).",
+    tipEn: "Coming soon: Via local partner Gestoría (requires NIE).",
   },
   {
     code: "PT",
+    region: "south",
+    flag: "🇵🇹",
+    image: "/countries/portugal.jpg",
     nameDe: "Portugal",
     nameEn: "Portugal",
-    flag: "🇵🇹",
-    image: countryPortugal,
-    legalForm: "Sociedade por Quotas (Lda.)",
-    taxShort: "17% KMU",
-    capitalShort: "ab 1 €",
-    timeShort: "4–6 Tage",
-    bestForShortDe: "Wellness & Expats",
-    bestForShortEn: "Wellness & expats",
-    highlightShortDe: "Tech & D2",
-    highlightShortEn: "Tech & D2",
-    taxRate: "17% für KMU bis 50k € (reg. 21%)",
-    minCapital: "ab 1 € pro Geschäftsanteil",
-    processTime: "4–6 Werktage",
-    highlightDe: "Innovationsfreundlich, Tech-Ökosystem & D2-Visum",
-    highlightEn: "Innovation-friendly, tech hub & D2 entrepreneur visa",
-    bestForDe: "Workshops, Wellness-Communities & europäische Expats",
-    bestForEn: "Workshops, wellness communities & European expats",
-    documents: [
-      "Certidão Permanente da Empresa",
-      "Pacto Social & Certificado de Admissibilidade",
-      "Número de Identificação Fiscal de Pessoa Coletiva (NIPC)",
-      "Registo Central do Beneficiário Efetivo (RCBE)",
-      "Declaração de Início de Atividade"
-    ]
+    form: "Trabalhador Independente / ENI",
+    live: false,
+    durationDe: "1–3 Tage",
+    durationEn: "1–3 days",
+    officialFeeDe: "0 € Anmeldung",
+    officialFeeEn: "€0 filing",
+    taxHighlightDe: "12 Mon. 0 € Sozialabg.",
+    taxHighlightEn: "12 mo €0 social sec.",
+    advantagesDe: [
+      "12 Monate Befreiung von der Segurança Social für Neugründer",
+      "Digitale Rechnungen direkt über Recibos Verdes",
+      "Vereinfachtes Steuerregime (Coeficiente) für Dienstleister",
+    ],
+    advantagesEn: [
+      "12-month social security exemption for first-time founders",
+      "Simple digital invoicing via Recibos Verdes",
+      "Simplified tax coefficient regime for service providers",
+    ],
+    tipDe: "In Vorbereitung: Über Partner-Contabilista (benötigt NIF).",
+    tipEn: "Coming soon: Via partner Contabilista (requires NIF).",
   },
   {
     code: "NL",
+    region: "benelux",
+    flag: "🇳🇱",
+    image: "/countries/netherlands.jpg",
     nameDe: "Niederlande",
     nameEn: "Netherlands",
-    flag: "🇳🇱",
-    image: countryNetherlands,
-    legalForm: "Besloten Vennootschap (B.V.)",
-    taxShort: "19% / 25,8%",
-    capitalShort: "ab 0,01 €",
-    timeShort: "3–5 Tage",
-    bestForShortDe: "Tech & Holding",
-    bestForShortEn: "Tech & holding",
-    highlightShortDe: "Holding & IP",
-    highlightShortEn: "Holding & IP",
-    taxRate: "19% bis 200k € Gewinn (reg. 25,8%)",
-    minCapital: "ab 0,01 € (Flex-B.V.)",
-    processTime: "3–5 Werktage",
-    highlightDe: "Weltklasse Holding-Struktur & Innovationsbox",
-    highlightEn: "World-class holding structures & IP innovation box",
-    bestForDe: "Technologie-Startups, Lizenzierungs-Entities & Holdings",
-    bestForEn: "Tech startups, licensing entities & international holdings",
-    documents: [
-      "KVK Uittreksel (Handelskammer-Auszug)",
-      "Notariële Oprichtingsakte (Notary Deed)",
-      "Statuten van de Vennootschap",
-      "RSIN & Btw-identificatienummer",
-      "UBO-Registerverklaring"
-    ]
-  }
-];
-
-type LifecycleTab = "start" | "comply" | "grow";
-
-type HappyCustomer = {
-  name: string;
-  company: string;
-  avatar: string;
-  quoteDe: string;
-  quoteEn: string;
-};
-
-const heroWalletCustomers: HappyCustomer[] = [
-  {
-    name: "Elena Vasquez",
-    company: "Mindful Leadership EU Inc. · Wien",
-    avatar: "/avatars/seeker-01.jpg",
-    quoteDe:
-      "„Als Online-Facilitatorin mit Klienten in ganz Europa war die Gründung über ORIVE unkompliziert, transparent und sofort steuerlich einsatzbereit.“",
-    quoteEn:
-      "“As an online facilitator with clients across Europe, incorporating via ORIVE was smooth, transparent, and ready to bill from day one.”",
+    form: "Eenmanszaak",
+    live: false,
+    durationDe: "3–7 Tage",
+    durationEn: "3–7 days",
+    officialFeeDe: "ca. 80 € (KVK)",
+    officialFeeEn: "~€80 (KVK)",
+    taxHighlightDe: "Startersaftrek & KOR",
+    taxHighlightEn: "Startup deductions & KOR",
+    advantagesDe: [
+      "Ein KVK-Termin erledigt automatisch auch die Steueranmeldung",
+      "Attraktive Gründer-Steuerfreibeträge (Startersaftrek)",
+      "Hohe internationale B2B-Akzeptanz & klare Online-Prozesse",
+    ],
+    advantagesEn: [
+      "One KVK appointment automatically registers tax & VAT",
+      "Generous founder tax deductions (Startersaftrek)",
+      "Strong international B2B trust & streamlined digital ops",
+    ],
+    tipDe: "In Vorbereitung: KVK-Terminvorbereitung (BSN & persönlicher Termin Pflicht).",
+    tipEn: "Coming soon: KVK appointment prep (BSN & in-person visit required).",
   },
   {
-    name: "Dr. Julian Bergmann",
-    company: "BioMed Systems GmbH · Berlin",
-    avatar: "/avatars/seeker-05.jpg",
-    quoteDe:
-      "„In 48 Stunden von der Satzung zur eingetragenen GmbH – ohne jemals ein Notariat betreten zu haben. Die Vorab-Freigabe des Geschäftskontos war ein Gamechanger.“",
-    quoteEn:
-      "“From articles to a registered GmbH in 48 hours without visiting a notary. Instant business-account setup was a gamechanger.”",
-  },
-  {
-    name: "Janis Lindner",
-    company: "Nordic Commerce Ltd. · Hamburg",
-    avatar: "/avatars/seeker-07.jpg",
-    quoteDe:
-      "„Die Worry-Free Compliance ist unbezahlbar. Transparenzregister und jährliche Pflichten laufen im Hintergrund auf Autopilot.“",
-    quoteEn:
-      "“Worry-Free Compliance is priceless. Transparency register and annual filings run on autopilot in the background.”",
+    code: "CY",
+    region: "south",
+    flag: "🇨🇾",
+    image: "/countries/cyprus.jpg",
+    nameDe: "Zypern",
+    nameEn: "Cyprus",
+    form: "Sole Trader",
+    live: false,
+    durationDe: "3–5 Tage",
+    durationEn: "3–5 days",
+    officialFeeDe: "0 € / ~40–100 €",
+    officialFeeEn: "€0 / ~€40–100",
+    taxHighlightDe: "0 % ESt. bis 19.500 €",
+    taxHighlightEn: "0% tax up to €19,500",
+    advantagesDe: [
+      "Hoher Einkommensteuer-Grundfreibetrag von 19.500 €",
+      "Sehr niedrige laufende Buchhaltungs- & Verwaltungskosten",
+      "Attraktiv für ortsunabhängige Online-Facilitators mit Wohnsitz",
+    ],
+    advantagesEn: [
+      "High €19,500 tax-free personal income allowance",
+      "Very low ongoing accounting and admin overhead",
+      "Great fit for remote online facilitators residing in Cyprus",
+    ],
+    tipDe: "In Vorbereitung: Über lokalen Accountant (benötigt MEU1 & TIC).",
+    tipEn: "Coming soon: Via local accountant (requires MEU1 & TIC).",
   },
 ];
 
-function HappyCustomerCard({
-  customer,
-  copy,
-  className = "",
-}: {
-  customer: HappyCustomer;
-  copy: (de: string, en: string) => string;
-  className?: string;
-}) {
-  return (
-    <article
-      className={`relative flex flex-col sm:flex-row items-stretch overflow-hidden rounded-[1.75rem] bg-white shadow-[0_22px_60px_-30px_rgba(1,34,63,0.45)] ${className}`}
-    >
-      <div className="relative sm:w-[46%] min-h-[210px] sm:min-h-[250px] shrink-0 bg-white">
-        <div
-          aria-hidden
-          className="absolute inset-y-0 left-0 w-[82%] bg-[#4EB8C2]"
-          style={{ borderRadius: "0 999px 999px 0" }}
-        />
-        <div
-          aria-hidden
-          className="absolute left-0 top-0 h-10 w-[70%] bg-gradient-to-r from-white/35 to-transparent"
-        />
-        <Heart
-          aria-hidden
-          className="absolute left-4 bottom-20 z-20 h-[18px] w-[18px] text-white/90"
-          strokeWidth={1.5}
-        />
-        <Heart
-          aria-hidden
-          className="absolute right-[10%] top-3 z-20 h-8 w-8 text-[#4A3AFF]"
-          strokeWidth={1.55}
-        />
-        <img
-          src={customer.avatar}
-          alt=""
-          width={300}
-          height={300}
-          className="absolute left-[6%] bottom-0 z-10 h-[94%] w-auto max-w-[90%] object-cover object-top"
-          loading="eager"
-          decoding="async"
-        />
-        <div className="absolute left-[22%] bottom-4 z-20">
-          <div className="inline-flex items-center gap-1 rounded-full border border-white/60 bg-white/55 px-3 py-1.5 shadow-[0_10px_30px_-14px_rgba(1,34,63,0.4)] backdrop-blur-md">
-            {[...Array(5)].map((_, i) => (
-              <Star key={i} className="h-3.5 w-3.5 fill-[#00CDAC] text-[#00CDAC]" />
-            ))}
-          </div>
-        </div>
-      </div>
+const PACKAGES = [
+  {
+    id: "basic",
+    name: "Starter",
+    price: 0,
+    timeDe: "Kostenlos · Sofort",
+    timeEn: "Free · Instant",
+    highlight: false,
+    featuresDe: ["Live-Namenscheck & Intake", "DE-Gründungspaket (PDF)", "ELSTER & Gewerbeamt-Guide", "ORIVE Facilitator-Profil"],
+    featuresEn: ["Live name check & intake", "DE filing pack (PDF)", "ELSTER & trade office guide", "ORIVE facilitator profile"],
+  },
+  {
+    id: "professional",
+    name: "Professional",
+    price: 79,
+    timeDe: "1–2 Tage",
+    timeEn: "1–2 days",
+    highlight: true,
+    featuresDe: ["Alles aus Starter", "IDnow Identifizierung (KYC)", "Menschliche Prüfung (HITL)", "WZ-Code & § 18/§ 14 Check"],
+    featuresEn: ["Everything in Starter", "IDnow verification (KYC)", "Human review (HITL)", "Activity code & status check"],
+  },
+  {
+    id: "premium",
+    name: "Concierge",
+    price: 199,
+    timeDe: "24–48 Std.",
+    timeEn: "24–48h",
+    highlight: false,
+    featuresDe: ["Alles aus Professional", "Prioritäts-Review (24–48h)", "Begleitung bis Steuernummer", "Steuerberater-Übergabepaket"],
+    featuresEn: ["Everything in Professional", "Priority review (24–48h)", "Support until tax ID", "Tax advisor handoff dossier"],
+  },
+];
 
-      <div className="flex flex-1 flex-col justify-center px-6 py-6 sm:px-7 sm:py-7 lg:px-8">
-        <h3 className="text-[1.35rem] sm:text-[1.6rem] font-semibold tracking-[-0.03em] leading-tight text-black">
-          {copy("Unsere zufriedenen Gründer", "Our happy customer")}
-        </h3>
-        <p className="mt-3 text-[13px] sm:text-[14px] leading-[1.65] text-[#717171] line-clamp-4">
-          {copy(customer.quoteDe, customer.quoteEn)}
-        </p>
-        <div className="mt-5">
-          <p className="text-[15px] font-semibold text-black">{customer.name}</p>
-          <p className="mt-0.5 text-[12px] text-[#9CA3AF]">{customer.company}</p>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function HappyCustomerWallet({
-  customers,
-  copy,
-}: {
-  customers: HappyCustomer[];
-  copy: (de: string, en: string) => string;
-}) {
-  const [active, setActive] = useState<number | null>(null);
-
-  return (
-    <div
-      className="formation-wallet-stack relative w-full"
-      style={{ ["--wallet-count" as string]: customers.length }}
-      onMouseLeave={() => setActive(null)}
-    >
-      {customers.map((customer, index) => {
-        const isActive = active === index;
-        return (
-          <button
-            key={customer.name}
-            type="button"
-            className={`formation-wallet-card group absolute inset-x-0 top-0 w-full text-left ${
-              isActive ? "is-active" : ""
-            }`}
-            style={{
-              ["--i" as string]: index,
-              zIndex: isActive ? 40 : customers.length - index,
-            }}
-            onMouseEnter={() => setActive(index)}
-            onFocus={() => setActive(index)}
-            onBlur={() => setActive((current) => (current === index ? null : current))}
-            onClick={() => setActive(index)}
-            aria-pressed={isActive}
-            aria-label={`${customer.name} — ${customer.company}`}
-          >
-            <HappyCustomerCard customer={customer} copy={copy} />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const FAQS = [
+  {
+    qDe: "Warum Einzelunternehmen statt GmbH oder Auslandsfirma?",
+    qEn: "Why Sole Proprietorship instead of GmbH?",
+    aDe: "Kein Notar, kein Stammkapital, minimale laufende Kosten — ideal für startende Facilitators. Ein Einzelunternehmen ist rechtlich immer an deinen tatsächlichen Wohnsitz gebunden.",
+    aEn: "No notary, no share capital, minimal ongoing costs — ideal for starting facilitators. Always tied to your country of residence.",
+  },
+  {
+    qDe: "Wo werden meine Dokumente erstellt und gespeichert?",
+    qEn: "Where are my documents generated and stored?",
+    aDe: "Deine PDFs werden serverseitig auf EU-Servern deterministisch aus deinen Angaben erzeugt und in einem privaten Storage-Bucket mit Row-Level Security (RLS) und SHA-256-Prüfsumme abgelegt. Downloads laufen über 5-Minuten-Signed-URLs.",
+    aEn: "Your PDFs are generated deterministically on EU servers and stored in a private RLS-protected bucket with SHA-256 checksums and 5-minute signed download links.",
+  },
+  {
+    qDe: "Reicht ORIVE direkt beim Finanzamt ein?",
+    qEn: "Does ORIVE file directly with the tax office?",
+    aDe: "Nein — und genau das macht den Prozess rechtssicher (§ 3 StBerG). Du erhältst dein geprüftes Ausfüllpaket und reichst es anhand unserer exakten Anleitung selbst in ELSTER ein.",
+    aEn: "No — keeping the process fully compliant with German tax law. You receive your checked filing pack and submit it in ELSTER using our step-by-step guide.",
+  },
+  {
+    qDe: "Fallen zusätzliche Amtsgebühren an?",
+    qEn: "Are there additional government fees?",
+    aDe: "ELSTER ist kostenfrei. Nur bei gewerblicher Tätigkeit erhebt deine Gemeinde einmalig ca. 20–60 € direkt für die Gewerbeanmeldung.",
+    aEn: "ELSTER is free. Only trade registrations incur a one-time municipal fee (~€20–€60 paid directly to the city).",
+  },
+];
 
 export default function CompanyFormationLanding() {
   const router = useRouter();
-  const { language, copy } = useLanguage();
-  const isDe = language === "de";
+  const { language } = useLanguage();
+  const isDe = language !== "en";
+  const t = (de: string, en: string) => (isDe ? de : en);
+  const [proposedName, setProposedName] = useState("");
+  const [openPillar, setOpenPillar] = useState<string>("01");
+  const [countryRegion, setCountryRegion] = useState<"all" | "dach" | "south" | "benelux">("all");
+  const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
+  const [stepsPaused, setStepsPaused] = useState<boolean>(false);
 
-  const [businessName, setBusinessName] = useState("");
-  const [activeCompassTab, setActiveCompassTab] = useState("all");
-  const [activeLifecycleTab, setActiveLifecycleTab] = useState<LifecycleTab>("start");
+  const visibleCountries =
+    countryRegion === "all" ? COUNTRIES : COUNTRIES.filter((c) => c.region === countryRegion);
 
-  const lifecycleSteps: {
-    id: LifecycleTab;
-    icon: typeof Rocket;
-    label: string;
-    points: { icon: typeof FileText; title: string; body: string }[];
-  }[] = [
-    {
-      id: "start",
-      icon: Rocket,
-      label: copy("01. Starten (Gründung)", "01. Start (Incorporation)"),
-      points: [
-        {
-          icon: FileText,
-          title: copy("Automatisierte Satzungen", "Compliant Articles"),
-          body: copy("Rechtssichere Gründungsverträge, Gesellschafterbeschlüsse und Musterzeichnungen – fachanwaltlich geprüft nach geltendem EU- und Landesrecht.", "Legally compliant Articles of Association, shareholder resolutions, and specimen signatures generated automatically."),
-        },
-        {
-          icon: Scale,
-          title: copy("eIDAS 2.0 Video-Notar", "eIDAS 2.0 Digital Notary"),
-          body: copy("Notartermin bequem per Videokonferenz von zu Hause aus. Kein physischer Notartermin, keine Botschaftsreisen, keine Apostillen-Odyssee.", "Legally binding notarization via video identification from anywhere in the world with zero consulate or travel hurdles."),
-        },
-        {
-          icon: Landmark,
-          title: copy("Registereintragung & HRB", "Commercial Court Filing"),
-          body: copy("Direkte elektronische Einreichung beim zuständigen Amtsgericht mit BRIS-Europakennung (EUID) und Bereitstellung im Dokumentensafe.", "Direct electronic court filing, official HRB company extract delivery, and synchronized European BRIS registration."),
-        },
-      ],
-    },
-    {
-      id: "comply",
-      icon: ShieldCheck,
-      label: copy("02. Absichern (Worry-Free Compliance)", "02. Comply (Worry-Free Compliance)"),
-      points: [
-        {
-          icon: Calendar,
-          title: copy("Automatischer Fristen-Radar", "Statutory Deadline Tracker"),
-          body: copy("Verpassen Sie nie wieder Pflichten beim Registergericht oder Bundesanzeiger. Unser Fristen-Radar alarmiert Sie rechtzeitig vor jeder Einreichung.", "Never miss an annual filing or statutory commercial court deadline. Automated alerts keep your entity in 100% Good Standing."),
-        },
-        {
-          icon: ShieldCheck,
-          title: copy("Transparenzregister & UBO", "Transparency Register & UBO"),
-          body: copy("Gesetzlich vorgeschriebene Meldungen der wirtschaftlich Berechtigten werden laufend überwacht und rechtssicher hinterlegt – bußgeldsicher.", "Mandatory Ultimate Beneficial Owner (UBO) filings continuously audited and submitted in compliance with EU anti-money laundering law."),
-        },
-        {
-          icon: Award,
-          title: copy("2 Satzungsänderungen / Jahr", "2 Free Annual Amendments"),
-          body: copy("Geschäftsführerwechsel, Sitzverlegungen oder Gesellschafterwechsel ohne teure Kanzleirechnung vorbereiten und beglaubigen lassen.", "Update corporate officers, registered address, or share allocations without expensive legal consultation invoices."),
-        },
-      ],
-    },
-    {
-      id: "grow",
-      icon: TrendingUp,
-      label: copy("03. Wachsen (Banking & Scale)", "03. Grow (Banking & Scale)"),
-      points: [
-        {
-          icon: CreditCard,
-          title: copy("Sofort-Geschäftskonto", "Instant Business Banking"),
-          body: copy("Bevorzugte Express-Kontoeröffnung mit SEPA-IBAN bei Partnern wie Qonto, Revolut Business und Wise – für sofortige Zahlungsfähigkeit.", "Direct expedited onboarding with leading business banking partners to get your SEPA IBAN ready immediately."),
-        },
-        {
-          icon: Building2,
-          title: copy("Virtuelles Büro & Registered Agent", "Registered Office & Virtual Agent"),
-          body: copy("Zustellungsfähige repräsentative Geschäftsadresse in europäischen Wirtschaftszentren mit digitaler Postweiterleitung.", "Official legal domicile in European business hubs with automated digital mail scanning and forwarding."),
-        },
-        {
-          icon: Zap,
-          title: copy("Steuer-Onboarding & USt-IdNr.", "Tax Registration & VAT ID"),
-          body: copy("Steuerliche Erfassung beim Finanzamt und schnelle Zuteilung der europäischen USt-IdNr. für grenzüberschreitenden B2B-Handel.", "Fast-track corporate tax registration and European VAT ID issuance to bill global clients with zero delay."),
-        },
-      ],
-    },
-  ];
+  useEffect(() => {
+    if (stepsPaused) return;
+    const timer = setInterval(() => {
+      setActiveStepIdx((prev) => (prev + 1) % STEPS.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [stepsPaused]);
 
-  const handleCheckAvailability = (overrideCountry?: string) => {
-    const params = new URLSearchParams();
-    if (businessName.trim()) params.set("name", businessName.trim());
-    if (overrideCountry) params.set("country", overrideCountry);
-    params.set("tier", "professional");
-    router.push(`/formation/check?${params.toString()}`);
+  const currentStep = STEPS[activeStepIdx] || STEPS[0];
+
+  const handleNameCheckSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const qs = new URLSearchParams();
+    if (proposedName.trim()) qs.set("name", proposedName.trim());
+    qs.set("country", "DE");
+    router.push(`/formation/check?${qs.toString()}`);
   };
-
-  const filteredCountries = countries.filter(c => {
-    if (activeCompassTab === "all") return true;
-    if (activeCompassTab === "dach") return c.code === "DE" || c.code === "AT";
-    if (activeCompassTab === "digital") return c.code === "EU" || c.code === "NL";
-    if (activeCompassTab === "tax") return c.code === "CY" || c.code === "PT" || c.code === "ES";
-    return true;
-  });
 
   return (
     <Layout>
-      <div className="min-h-screen bg-white dark:bg-[#01223F] text-foreground relative overflow-hidden selection:bg-[#00CDAC]/20 selection:text-[#00CDAC]">
-        
-        {/* =========================================================================
-            1. HERO — institutional company formation
-        ========================================================================= */}
-        <section className="relative border-b border-slate-200/80 dark:border-white/10 bg-white dark:bg-transparent overflow-x-clip overflow-y-visible">
-          {/* Soft studio atmosphere — peeks through the dark wash */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 hidden dark:block"
-            style={{
-              backgroundImage: "url(/formation-section-bg.jpg)",
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              filter: "saturate(0.85) brightness(0.7)",
-            }}
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 hidden dark:block"
-            style={{ backgroundColor: "rgba(1, 34, 63, 0.88)" }}
-          />
-          <div className="relative z-10 max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-20 sm:pb-28 lg:pb-32">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-              {copy("Digitale Gesellschaftsgründung · EU", "Digital company formation · EU")}
+      <div className="min-h-screen bg-white dark:bg-[#011424] text-[#01223F] dark:text-white">
+        {/* 1. HERO — Calm, high-trust, Name Check as entry point */}
+        <section className="border-b border-slate-200/70 dark:border-white/10">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-24 text-center">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 dark:border-white/15 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#017F80] dark:text-[#00CDAC]" />
+              {t("ORIVE Formation · Einzelunternehmen (DE) · Kostenlos starten (0 €)", "ORIVE Formation · Sole Proprietorship (DE) · Start Free (€0)")}
+            </div>
+
+            <h1 className="mt-6 text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] max-w-2xl mx-auto">
+              {t("Kostenlos gründen. Rechtssicher vorbereitet.", "Start for €0. Legally prepared.")}
+            </h1>
+
+            <p className="mt-4 text-sm sm:text-base text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
+              {t(
+                "0 € im Starter-Paket — kein Login vorab, kein Notar, kein Stammkapital. Starte mit dem Live-Namenscheck.",
+                "€0 in Starter — no login wall, no notary, no share capital. Start with the live name check."
+              )}
             </p>
 
-            {/* Trust badges with logos */}
-            <div
-              aria-label={copy("Vertrauenssignale", "Trust signals")}
-              className="mt-6 flex flex-wrap items-center gap-2"
+            {/* Primary Entry: Live Name Check Bar */}
+            <form
+              onSubmit={handleNameCheckSubmit}
+              className="mt-8 p-1.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#02182B] shadow-sm flex flex-col sm:flex-row gap-2 max-w-xl mx-auto"
             >
-              {HERO_TRUST_BADGES.map((badge) => {
-                const label = isDe ? badge.labelDe : badge.labelEn;
-                const tip = isDe ? badge.tipDe : badge.tipEn;
+              <Input
+                value={proposedName}
+                onChange={(e) => setProposedName(e.target.value)}
+                placeholder={t("Wunschname (z. B. Somatic Flow Studio)", "Proposed name (e.g. Somatic Flow Studio)")}
+                className="h-11 border-0 shadow-none focus-visible:ring-0 text-sm px-4"
+                aria-label={t("Wunschname", "Proposed name")}
+              />
+              <Button
+                type="submit"
+                className="h-11 px-5 rounded-xl bg-[#01223F] hover:bg-[#017F80] dark:bg-white dark:text-[#01223F] dark:hover:bg-[#00CDAC] text-white font-medium shrink-0"
+              >
+                <Search className="w-4 h-4 mr-2" />
+                {t("Namen prüfen", "Check Name")}
+              </Button>
+            </form>
+
+            <div className="mt-4 flex items-center justify-center gap-5 text-xs text-slate-500">
+              <Link href="/formation/checkout?country=DE&tier=basic" className="hover:text-[#01223F] dark:hover:text-white inline-flex items-center gap-1">
+                {t("Direkt kostenlos starten (0 €)", "Start directly for €0")}
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+              <span className="text-slate-300 dark:text-white/20">·</span>
+              <Link href="/formation/dashboard" className="hover:text-[#01223F] dark:hover:text-white">
+                {t("Mein Dashboard", "My Dashboard")}
+              </Link>
+            </div>
+
+            {/* Verified Trust Badges with Tooltips */}
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5">
+              {TRUST_BADGES.map((badge) => {
+                const Icon = badge.icon;
                 return (
-                  <Tooltip key={badge.labelEn}>
+                  <Tooltip key={badge.labelDe}>
                     <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 rounded-md border border-slate-200/80 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#02182B] px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.04em] text-[#01223F] dark:text-white hover:border-slate-300 dark:hover:border-white/20 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00CDAC]/50"
-                      >
-                        <BrandMark src={badge.logo} className="h-3.5 w-3.5 text-[#017F80] dark:text-[#00CDAC]" />
-                        <span>{label}</span>
-                      </button>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 cursor-help">
+                        {badge.svg ? (
+                          <BrandMark src={badge.svg} className="h-3.5 w-3.5 text-[#017F80] dark:text-[#00CDAC]" />
+                        ) : Icon ? (
+                          <Icon className="w-3.5 h-3.5 text-[#017F80] dark:text-[#00CDAC]" />
+                        ) : null}
+                        {t(badge.labelDe, badge.labelEn)}
+                      </span>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-[240px] text-xs leading-relaxed">
-                      {tip}
-                    </TooltipContent>
+                    <TooltipContent className="max-w-xs text-xs">{t(badge.tipDe, badge.tipEn)}</TooltipContent>
                   </Tooltip>
                 );
               })}
             </div>
+          </div>
+        </section>
 
-            <div className="mt-14 sm:mt-16 relative lg:min-h-[34rem]">
-              <div className="min-w-0 max-w-xl lg:max-w-[34rem]">
-                <h1 className="max-w-[18ch] text-[2.35rem] sm:text-5xl lg:text-[3.25rem] font-semibold tracking-[-0.035em] leading-[1.08] text-[#01223F] dark:text-white">
-                  {copy(
-                    "Digitale Firmengründung in Europa.",
-                    "Digital company formation in Europe."
-                  )}
-                  <span className="block mt-2 text-[#01223F]/55 dark:text-white/55 font-medium text-[1.35rem] sm:text-2xl lg:text-[1.75rem] tracking-[-0.02em] leading-snug">
-                    {copy(
-                      "Rechtssicher, transparent und schlüsselfertig.",
-                      "Legally sound, transparent, and turnkey."
-                    )}
-                  </span>
-                </h1>
+        {/* 2. WHY DIGITAL FORMATION — Clear value without clutter */}
+        <section className="py-16 border-b border-slate-200/70 dark:border-white/10 bg-[#F7F9FB]/60 dark:bg-[#02182B]/40">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8">
+            <div className="max-w-xl mb-8">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC]">
+                {t("Warum digital über ORIVE?", "Why go digital with ORIVE?")}
+              </p>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">
+                {t("Der sauberste Weg in die Selbstständigkeit.", "The cleanest way to start solo.")}
+              </h2>
+            </div>
 
-                <p className="mt-6 max-w-[36rem] text-[16px] sm:text-[17px] leading-[1.7] text-slate-600 dark:text-slate-300">
-                  {copy(
-                    "Haftungsbeschränkte Gesellschaften in zehn europäischen Jurisdiktionen. Vollständig digital, notariell legitimiert — inklusive Firmenkonto, Steuernummer und Registereintrag.",
-                    "Limited liability entities across ten European jurisdictions. Fully digital and notarially legitimised — including business account, tax number and register entry."
-                  )}
-                </p>
-
-                <div className="mt-14 sm:mt-16 w-full max-w-xl border border-slate-200 dark:border-white/15 bg-[#F7F7F7] dark:bg-[#02182B] p-3 sm:p-4">
-                  <div className="flex flex-col sm:flex-row gap-2.5 items-stretch">
-                    <div className="relative flex-1 min-w-0">
-                      <Input
-                        type="text"
-                        placeholder={copy(
-                          "Firmenname (z. B. Orive Health GmbH)",
-                          "Company name (e.g. Orive Health GmbH)"
-                        )}
-                        value={businessName}
-                        onChange={(e) => setBusinessName(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleCheckAvailability()}
-                        className="h-12 px-4 bg-white dark:bg-[#011424] border-slate-200 dark:border-white/15 text-[#01223F] dark:text-white placeholder:text-slate-400 text-sm rounded-md focus-visible:ring-1 focus-visible:ring-[#017F80] focus-visible:border-[#017F80] w-full"
-                      />
-                    </div>
-
-                    <Button
-                      onClick={() => handleCheckAvailability()}
-                      className="w-full sm:w-auto shrink-0 h-12 px-5 rounded-md bg-[#01223F] hover:bg-[#017F80] dark:bg-white dark:text-[#01223F] dark:hover:bg-[#00CDAC] text-white text-sm font-semibold whitespace-nowrap transition-colors flex items-center justify-center gap-2"
-                    >
-                      <span>{copy("Verfügbarkeit prüfen", "Check availability")}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {WHY_DIGITAL.map((item) => (
+                <div
+                  key={item.titleDe}
+                  className="p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#011424]"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#017F80]/10 text-[#017F80] dark:text-[#00CDAC] flex items-center justify-center mb-3.5">
+                    <item.icon className="w-4 h-4" />
                   </div>
-                </div>
-
-                <p className="mt-6 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  <span className="font-semibold text-[#01223F] dark:text-white">4.9 / 5.0</span>
-                  <span className="mx-2 text-slate-300 dark:text-white/20">·</span>
-                  {copy("Über 1.400 erfolgreiche Gründungen", "Over 1,400 successful formations")}
-                  <span className="mx-2 text-slate-300 dark:text-white/20">·</span>
-                  {copy("100 % Genehmigungsgarantie", "100% approval guarantee")}
-                </p>
-
-                <div className="mt-8 pt-6 border-t border-slate-200/80 dark:border-white/10">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 mb-3">
-                    {copy("Banking & Payments Partner", "Banking & payments partners")}
+                  <h3 className="text-sm font-semibold">{t(item.titleDe, item.titleEn)}</h3>
+                  <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {t(item.descDe, item.descEn)}
                   </p>
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                    {FORMATION_PARTNERS.map((partner) => (
-                      <div
-                        key={partner.name}
-                        className="inline-flex items-center gap-2 text-[12px] font-semibold text-slate-600 dark:text-slate-300"
-                        title={partner.name}
-                      >
-                        <BrandMark
-                          src={partner.logo}
-                          className="h-4 w-4 text-[#01223F] dark:text-white"
-                        />
-                        <span className="hidden sm:inline">{partner.name.split(" ")[0]}</span>
-                      </div>
-                    ))}
-                  </div>
                 </div>
-              </div>
-
-              <aside
-                className="relative mt-12 w-full sm:max-w-xl sm:ml-auto lg:mt-0 lg:absolute lg:right-[-1.25rem] xl:right-[-3.5rem] 2xl:right-[-5.5rem] lg:top-0 lg:w-[min(540px,48vw)]"
-                aria-label={copy("Zufriedene Gründer", "Happy customers")}
-              >
-                <HappyCustomerWallet customers={heroWalletCustomers} copy={copy} />
-              </aside>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* =========================================================================
-            2. SOCIAL PROOF BRIDGE — trust metrics
-        ========================================================================= */}
-        <section
-          className="relative py-16 sm:py-24 bg-[#F7F7F7] dark:bg-[#02182B] border-b border-slate-200/80 dark:border-white/10"
-          aria-label={copy("Vertrauen & Stimmen", "Trust & testimonials")}
-        >
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-              {copy("Vertrauen von Gründern", "Trusted by founders")}
-            </p>
-            <h2 className="mt-4 max-w-[22ch] text-3xl sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-              {copy(
-                "Rechtssicher gegründet. Von Facilitators empfohlen.",
-                "Incorporated with confidence. Recommended by facilitators."
-              )}
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
-              {copy(
-                "Messbare Ergebnisse und echte Stimmen aus der Praxis — der Brückenschlag vor der ganzheitlichen Begleitung.",
-                "Measurable outcomes and real practitioner voices — the bridge before end-to-end support."
-              )}
-            </p>
-
-            <dl className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
-              <div className="border-l border-[#017F80]/40 dark:border-[#00CDAC]/40 pl-4">
-                <dt className="text-[1.65rem] sm:text-[1.85rem] font-semibold tracking-tight text-[#01223F] dark:text-white leading-none">
-                  99,6%
-                </dt>
-                <dd className="mt-2 text-sm font-medium text-[#01223F] dark:text-white">
-                  {copy("Register-Zulassung", "Register approval")}
-                </dd>
-                <dd className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
-                  {copy("beim ersten Einreichen", "on first submission")}
-                </dd>
-              </div>
-
-              <div className="border-l border-[#017F80]/40 dark:border-[#00CDAC]/40 pl-4">
-                <dt className="text-[1.65rem] sm:text-[1.85rem] font-semibold tracking-tight text-[#01223F] dark:text-white leading-none">
-                  24–48h
-                </dt>
-                <dd className="mt-2 text-sm font-medium text-[#01223F] dark:text-white">
-                  {copy("Express-Gründung", "Express formation")}
-                </dd>
-                <dd className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
-                  {copy("in digitalen EU-Zonen", "in digital EU zones")}
-                </dd>
-              </div>
-
-              <div className="border-l border-[#017F80]/40 dark:border-[#00CDAC]/40 pl-4">
-                <dt className="text-[1.65rem] sm:text-[1.85rem] font-semibold tracking-tight text-[#01223F] dark:text-white leading-none">
-                  1.200+
-                </dt>
-                <dd className="mt-2 text-sm font-medium text-[#01223F] dark:text-white">
-                  {copy("Gegründete Entities", "Formed entities")}
-                </dd>
-                <dd className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
-                  {copy("in 10 EU-Ländern", "across 10 EU countries")}
-                </dd>
-              </div>
-
-              <div className="border-l border-[#017F80]/40 dark:border-[#00CDAC]/40 pl-4">
-                <dt className="text-[1.65rem] sm:text-[1.85rem] font-semibold tracking-tight text-[#01223F] dark:text-white leading-none">
-                  100%
-                </dt>
-                <dd className="mt-2 text-sm font-medium text-[#01223F] dark:text-white">
-                  {copy("Rechtssicherheits-Garantie", "Legal guarantee")}
-                </dd>
-                <dd className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
-                  {copy("Geld zurück bei Ablehnung", "Money back if rejected")}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-        </section>
-
-        {/* =========================================================================
-            3. LIFECYCLE — Start, Comply, Grow (full-bleed photo background)
-        ========================================================================= */}
-        <section className="relative isolate overflow-hidden border-b border-white/10 bg-[#011424] min-h-[40rem] sm:min-h-[44rem]">
-          {/*
-            Photo anchored to the right half so face/framing stay stable while the
-            section height changes. Navy + CSS gradients stay vector-sharp.
-          */}
-          <div
-            className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[62%] lg:w-[58%] select-none"
-            aria-hidden
-          >
+        {/* 3. EDITORIAL DARK SECTION: Starten. Absichern. Wachsen. (from previous design, 100% honest) */}
+        <section className="relative isolate overflow-hidden border-b border-white/10 bg-[#011424]">
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[58%] select-none" aria-hidden="true">
             <picture>
               <source srcSet="/formation-section-bg.webp" type="image/webp" />
               <img
                 src="/formation-section-bg.jpg"
                 alt=""
-                width={1800}
-                height={2400}
-                sizes="(min-width: 1024px) 58vw, (min-width: 640px) 62vw, 100vw"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-[62%_18%] sm:object-[58%_14%] lg:object-[55%_12%]"
+                className="absolute inset-0 h-full w-full object-cover object-[60%_16%] opacity-75"
               />
             </picture>
-            {/* Soft left edge so the photo dissolves into navy as width scales */}
-            <div className="absolute inset-y-0 left-0 w-[42%] bg-[linear-gradient(90deg,#011424_0%,rgba(1,20,36,0.88)_38%,rgba(1,20,36,0.35)_72%,transparent_100%)]" />
+            <div className="absolute inset-y-0 left-0 w-[55%] bg-[linear-gradient(90deg,#011424_0%,rgba(1,20,36,0.92)_42%,rgba(1,20,36,0.4)_75%,transparent_100%)]" />
           </div>
-          <div
-            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(1,20,36,0.28)_0%,transparent_30%,transparent_70%,rgba(1,20,36,0.5)_100%)]"
-            aria-hidden
-          />
 
-          <div className="relative max-w-[1120px] mx-auto px-5 sm:px-8 py-16 sm:py-24">
-            <div className="max-w-xl lg:max-w-[34rem]">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#00CDAC]">
-                {copy("Ganzheitliche Begleitung", "End-to-End Business Platform")}
+          <div className="relative max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00CDAC]">
+                {t("Was genau gemacht wird", "What happens behind the scenes")}
               </p>
-              <h2 className="mt-4 max-w-[18ch] text-3xl sm:text-[2.75rem] font-semibold tracking-[-0.03em] leading-[1.08] text-white">
-                {copy("Starten. Absichern. Wachsen.", "Start, Comply, and Grow Your Business")}
+              <h2 className="mt-2 text-2xl sm:text-4xl font-semibold tracking-tight text-white">
+                {t("Starten. Absichern. Wachsen.", "Start. Comply. Grow.")}
               </h2>
-              <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-white/70">
-                {copy(
-                  "ORIVE begleitet die Gesellschaft über den Notartermin hinaus – von der Satzung über laufende Registerpflichten bis zu Banking und Skalierung.",
-                  "ORIVE supports the company beyond notarization — from articles through ongoing filings to banking and scale."
-                )}
-              </p>
 
-              <ol className="mt-10 border-t border-white/15">
-                {lifecycleSteps.map((step, index) => {
-                  const open = activeLifecycleTab === step.id;
-                  const num = String(index + 1).padStart(2, "0");
+              <ol className="mt-8 border-t border-white/15">
+                {PILLARS.map((pillar) => {
+                  const isOpen = openPillar === pillar.num;
+                  const items = isDe ? pillar.itemsDe : pillar.itemsEn;
                   return (
-                    <li
-                      key={step.id}
-                      className={`border-b border-white/15 transition-colors ${
-                        open ? "bg-white/[0.06] backdrop-blur-[2px]" : ""
-                      }`}
-                    >
+                    <li key={pillar.num} className={`border-b border-white/15 transition-colors ${isOpen ? "bg-white/[0.04]" : ""}`}>
                       <button
                         type="button"
-                        onClick={() => setActiveLifecycleTab(step.id)}
-                        aria-expanded={open}
-                        className="flex w-full items-center gap-4 text-left py-5 px-1 sm:px-2 group"
+                        onClick={() => setOpenPillar(pillar.num)}
+                        aria-expanded={isOpen}
+                        className="flex w-full items-center gap-4 text-left py-4 px-2"
                       >
-                        <span
-                          className={`font-mono text-[13px] tabular-nums shrink-0 w-8 transition-colors ${
-                            open ? "text-[#00CDAC]" : "text-white/40"
-                          }`}
-                        >
-                          {num}
+                        <span className="font-mono text-xs text-[#00CDAC] w-6">{pillar.num}</span>
+                        <span className="flex-1 text-sm sm:text-base font-semibold text-white">
+                          {t(pillar.titleDe, pillar.titleEn)}
                         </span>
-                        <span
-                          className={`flex-1 text-[15px] sm:text-base font-semibold tracking-tight transition-colors ${
-                            open
-                              ? "text-white"
-                              : "text-white/65 group-hover:text-white"
-                          }`}
-                        >
-                          {step.label.replace(/^\d+\.\s*/, "")}
-                        </span>
-                        <step.icon
-                          className={`w-4 h-4 shrink-0 transition-colors ${
-                            open ? "text-[#00CDAC]" : "text-white/40"
-                          }`}
-                          strokeWidth={1.5}
-                        />
+                        <pillar.icon className={`w-4 h-4 ${isOpen ? "text-[#00CDAC]" : "text-white/40"}`} />
                       </button>
-
-                      {open && (
-                        <div className="pb-6 pl-9 sm:pl-10 pr-1 sm:pr-2 space-y-0 border-l border-[#00CDAC]/40 ml-2 sm:ml-3">
-                          {step.points.map((point) => (
-                            <div
-                              key={point.title}
-                              className="grid grid-cols-[1.75rem_1fr] gap-x-3 gap-y-1 py-4 first:pt-0 border-b border-white/10 last:border-0"
-                            >
-                              <point.icon
-                                className="w-4 h-4 mt-0.5 text-white/45"
-                                strokeWidth={1.5}
-                              />
-                              <div>
-                                <h3 className="text-sm font-semibold text-white">
-                                  {point.title}
-                                </h3>
-                                <p className="mt-1 text-[13px] leading-relaxed text-white/60">
-                                  {point.body}
-                                </p>
-                              </div>
+                      {isOpen && (
+                        <div className="pb-5 pl-10 pr-3 space-y-3 border-l border-[#00CDAC]/40 ml-3">
+                          {items.map((it) => (
+                            <div key={it.title}>
+                              <div className="text-xs font-semibold text-white">{it.title}</div>
+                              <p className="text-xs text-white/70 leading-relaxed mt-0.5">{it.body}</p>
                             </div>
                           ))}
                         </div>
@@ -979,785 +763,513 @@ export default function CompanyFormationLanding() {
           </div>
         </section>
 
-        {/* =========================================================================
-            4. DOCUMENT BUILDING BLOCKS
-        ========================================================================= */}
-        <section className="relative py-16 sm:py-24 border-y border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#011424]">
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-              {copy("Dokumenten-Bausteine", "Document building blocks")}
-            </p>
-            <h2 className="mt-4 max-w-[22ch] text-3xl sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-              {copy(
-                "Was der Gründer erhält.",
-                "What the founder receives."
-              )}
-            </h2>
+        {/* 4. DOCUMENT VAULT & ARCHITECTURE: Where documents are created & stored */}
+        <section className="py-16 border-b border-slate-200/70 dark:border-white/10">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 space-y-10">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC]">
+                {t("Datensicherheit & Dokumenten-Architektur", "Security & Document Vault")}
+              </p>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">
+                {t("Wo deine Unterlagen erstellt werden & sicher liegen.", "Where your documents are built & stored.")}
+              </h2>
+            </div>
 
-            <ul className="mt-10 grid sm:grid-cols-2 gap-3">
+            {/* 3 Infrastructure Transparency Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[
                 {
-                  icon: Landmark,
-                  titleDe: "Handelsregisterauszug",
-                  titleEn: "Commercial register extract",
-                  metaDe: "HRB · Amtsgericht",
-                  metaEn: "HRB · Commercial court",
-                  badgeDe: "Zertifikat",
-                  badgeEn: "Certificate",
+                  icon: Server,
+                  titleDe: "Serverseitige Erstellung (EU)",
+                  titleEn: "Server-side Generation (EU)",
+                  descDe: "Deine PDFs werden deterministisch aus deinen validierten Eingaben erzeugt — ohne fehleranfällige Browser-Bots oder KI-Texte in Pflichtfeldern.",
+                  descEn: "PDFs are generated deterministically on EU servers from your validated fields — zero browser bots or AI hallucinations.",
                 },
                 {
-                  icon: Scale,
-                  titleDe: "Notarielle Gründungsurkunde",
-                  titleEn: "Notarial deed of incorporation",
-                  metaDe: "eIDAS 2.0 · Video-Notar",
-                  metaEn: "eIDAS 2.0 · Video notary",
-                  badgeDe: "Urkunde",
-                  badgeEn: "Deed",
+                  icon: Database,
+                  titleDe: "Privater Dokumentensafe (RLS)",
+                  titleEn: "Private Document Vault (RLS)",
+                  descDe: "Gespeichert in einem nicht-öffentlichen EU-Bucket mit Row-Level Security, SHA-256-Prüfsumme und zeitlich begrenzten 5-Minuten-Links.",
+                  descEn: "Stored in a private EU bucket with Row-Level Security, SHA-256 checksums, and 5-minute signed links.",
                 },
                 {
-                  icon: FileText,
-                  titleDe: "Gesellschaftsvertrag / Satzung",
-                  titleEn: "Articles of association",
-                  metaDe: "Fachanwaltlich geprüft",
-                  metaEn: "Counsel-reviewed",
-                  badgeDe: "Vertrag",
-                  badgeEn: "Contract",
+                  icon: KeyRound,
+                  titleDe: "Getrennte Identität & Zahlung",
+                  titleEn: "Separated Identity & Payment",
+                  descDe: "Ausweisdokumente verbleiben ausschließlich bei IDnow; Zahlungsdaten bei Stripe (PCI-DSS). Du greifst per Magic-Link auf dein Dashboard zu.",
+                  descEn: "ID documents stay with IDnow; payments with Stripe (PCI-DSS). You access your dashboard via Magic Link.",
                 },
-                {
-                  icon: Users,
-                  titleDe: "Gesellschafterliste & Musterzeichnung",
-                  titleEn: "Shareholder list & specimen signature",
-                  metaDe: "Registergericht-konform",
-                  metaEn: "Court-compliant",
-                  badgeDe: "Liste",
-                  badgeEn: "Register",
-                },
-                {
-                  icon: ShieldCheck,
-                  titleDe: "UBO-Transparenzregister",
-                  titleEn: "UBO transparency register",
-                  metaDe: "GwG / AML-Bescheinigung",
-                  metaEn: "AML certificate",
-                  badgeDe: "Zertifikat",
-                  badgeEn: "Certificate",
-                },
-                {
-                  icon: FileCheck2,
-                  titleDe: "Steuerliche Erfassung",
-                  titleEn: "Tax registration certificate",
-                  metaDe: "Finanzamt · Steuernummer",
-                  metaEn: "Tax office · Tax ID",
-                  badgeDe: "Bescheid",
-                  badgeEn: "Notice",
-                },
-                {
-                  icon: Globe2,
-                  titleDe: "USt-IdNr. / EU VAT",
-                  titleEn: "VAT ID / EU VAT",
-                  metaDe: "Grenzüberschreitender B2B-Handel",
-                  metaEn: "Cross-border B2B trade",
-                  badgeDe: "Zertifikat",
-                  badgeEn: "Certificate",
-                },
-                {
-                  icon: CreditCard,
-                  titleDe: "Geschäftskonto-Bestätigung",
-                  titleEn: "Business account confirmation",
-                  metaDe: "SEPA-IBAN · Partnerbank",
-                  metaEn: "SEPA IBAN · Partner bank",
-                  badgeDe: "Nachweis",
-                  badgeEn: "Proof",
-                },
-              ].map((doc) => (
-                <li
-                  key={doc.titleEn}
-                  className="flex items-center gap-3 p-4 rounded-xl border border-slate-200 dark:border-white/15 bg-[#F7F7F7] dark:bg-[#02182B]"
+              ].map((card) => (
+                <div
+                  key={card.titleDe}
+                  className="p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-[#F7F9FB]/70 dark:bg-[#02182B]/60"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 text-[#017F80] dark:text-[#00CDAC] flex items-center justify-center shrink-0">
-                    <doc.icon className="w-4.5 h-4.5 w-[1.125rem] h-[1.125rem]" strokeWidth={1.5} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[#01223F] dark:text-white truncate">
-                      {copy(doc.titleDe, doc.titleEn)}
-                    </p>
-                    <p className="text-[12px] text-slate-500 dark:text-slate-400 truncate">
-                      {copy(doc.metaDe, doc.metaEn)}
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#017F80] dark:text-[#00CDAC] shrink-0">
-                    <BadgeCheck className="w-3.5 h-3.5" />
-                    {copy(doc.badgeDe, doc.badgeEn)}
-                  </span>
-                </li>
+                  <card.icon className="w-5 h-5 text-[#017F80] dark:text-[#00CDAC] mb-3" />
+                  <h3 className="text-sm font-semibold">{t(card.titleDe, card.titleEn)}</h3>
+                  <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {t(card.descDe, card.descEn)}
+                  </p>
+                </div>
               ))}
-            </ul>
+            </div>
+
+            {/* 6 Concrete Document Building Blocks */}
+            <div>
+              <h3 className="text-sm font-semibold mb-4 text-slate-500 uppercase tracking-wider text-[11px]">
+                {t("Dokumenten-Bausteine in deinem Safe", "Document building blocks in your vault")}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {DOCUMENT_BLOCKS.map((doc) => (
+                  <div
+                    key={doc.titleDe}
+                    className="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#011424]"
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-[#017F80]/10 text-[#017F80] dark:text-[#00CDAC] flex items-center justify-center shrink-0">
+                      <doc.icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold truncate">{t(doc.titleDe, doc.titleEn)}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{t(doc.metaDe, doc.metaEn)}</div>
+                    </div>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 shrink-0">
+                      {doc.badge}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* =========================================================================
-            5. INTERACTIVE JURISDICTION COMPASS (COUNTRY COMPARATOR)
-        ========================================================================= */}
-        <section className="relative py-16 sm:py-24 bg-[#F7F7F7] dark:bg-[#02182B] border-y border-slate-200/80 dark:border-white/10">
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-              {copy("Jurisdiktions-Kompass", "Jurisdiction Compass")}
-            </p>
-            <h2 className="mt-4 max-w-[28ch] text-3xl sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-              {copy("Welches Land passt zu deinem Geschäftsmodell?", "Choose the Optimal European Jurisdiction")}
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl">
-              {copy(
-                "Steuer, Kapital, Dauer, Zielgruppe — Stichworte zum Vergleich. Details per Hover.",
-                "Tax, capital, timeline, fit — keywords to compare. Hover for details."
-              )}
-            </p>
+        {/* 5. WORLD-CLASS ANIMATED 5-STEP INTERACTIVE PROCESS TRACK */}
+        <section
+          className="py-20 border-b border-slate-200/70 dark:border-white/10 bg-gradient-to-b from-[#F7F9FB] via-white to-[#F7F9FB]/70 dark:from-[#02182B] dark:via-[#011424] dark:to-[#02182B] overflow-hidden"
+          onMouseEnter={() => setStepsPaused(true)}
+          onMouseLeave={() => setStepsPaused(false)}
+        >
+          <div className="max-w-5xl mx-auto px-5 sm:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-10">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC]">
+                  {t("Interaktiver Ablauf", "Interactive Workflow")}
+                </p>
+                <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">
+                  {t("In 5 Schritten startklar", "Ready in 5 steps")}
+                </h2>
+              </div>
+              <div className="inline-flex items-center gap-2 text-xs text-slate-500">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00CDAC] opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#017F80]" />
+                </span>
+                <span>{t("Schritt anklicken für Details", "Click any step for details")}</span>
+              </div>
+            </div>
 
-            {/* Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-x-1 gap-y-1 mt-10 mb-10 border-b border-slate-200/80 dark:border-white/10">
-              {[
-                { id: "all", labelDe: "Alle Länder", labelEn: "All Jurisdictions" },
-                { id: "digital", labelDe: "Digital & EU-Weit (EU Inc. / B.V.)", labelEn: "Digital & Cross-Border" },
-                { id: "dach", labelDe: "DACH-Raum (Deutschland & Österreich)", labelEn: "DACH Region (DE / AT)" },
-                { id: "tax", labelDe: "Steueroptimiert (Zypern, Portugal, Spanien)", labelEn: "Tax-Optimized (CY, PT, ES)" },
-              ].map(tab => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveCompassTab(tab.id)}
-                  className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors border-b-2 -mb-px ${
-                    activeCompassTab === tab.id
-                      ? "border-[#01223F] text-[#01223F] dark:border-white dark:text-white"
-                      : "border-transparent text-slate-500 dark:text-slate-400 hover:text-[#01223F] dark:hover:text-white"
+            {/* Connected Progress Track + Animated Cards */}
+            <div className="relative">
+              {/* Horizontal connecting track (desktop) */}
+              <div className="hidden sm:block absolute top-11 left-[10%] right-[10%] h-[2px] bg-slate-200/90 dark:bg-white/10 rounded-full overflow-hidden pointer-events-none">
+                <motion.div
+                  className="h-full bg-gradient-to-r from-[#017F80] via-[#00CDAC] to-[#017F80] rounded-full"
+                  initial={false}
+                  animate={{ width: `${(activeStepIdx / (STEPS.length - 1)) * 100}%` }}
+                  transition={{ type: "spring", stiffness: 120, damping: 22 }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3.5 relative z-10">
+                {STEPS.map((s, idx) => {
+                  const isActive = idx === activeStepIdx;
+                  const isCompleted = idx < activeStepIdx;
+                  const Icon = s.icon;
+                  return (
+                    <motion.button
+                      key={s.num}
+                      type="button"
+                      onClick={() => setActiveStepIdx(idx)}
+                      onFocus={() => setActiveStepIdx(idx)}
+                      initial={{ opacity: 0, y: 16 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: 0.4, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                      whileHover={{ y: -4 }}
+                      whileTap={{ scale: 0.985 }}
+                      className={`group relative text-left p-5 rounded-2xl border transition-all duration-300 overflow-hidden ${
+                        isActive
+                          ? "border-[#017F80] bg-white dark:bg-[#021C30] shadow-[0_18px_40px_-16px_rgba(1,127,128,0.28)] dark:shadow-[0_18px_40px_-16px_rgba(0,205,172,0.22)]"
+                          : isCompleted
+                            ? "border-[#017F80]/30 bg-white/90 dark:bg-[#011424]/90 hover:border-[#017F80]/60"
+                            : "border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-[#011424]/60 hover:border-slate-300 dark:hover:border-white/25"
+                      }`}
+                    >
+                      {/* Subtle radial glow when active */}
+                      {isActive && (
+                        <div
+                          aria-hidden
+                          className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[#00CDAC]/15 blur-2xl"
+                        />
+                      )}
+
+                      <div className="flex items-center justify-between">
+                        <motion.div
+                          animate={isActive ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+                          transition={{ duration: 0.45 }}
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors duration-300 ${
+                            isActive
+                              ? "bg-[#01223F] text-[#00CDAC] dark:bg-[#00CDAC] dark:text-[#01223F] shadow-sm"
+                              : isCompleted
+                                ? "bg-[#017F80]/15 text-[#017F80] dark:text-[#00CDAC]"
+                                : "bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400 group-hover:text-[#017F80]"
+                          }`}
+                        >
+                          {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
+                        </motion.div>
+
+                        <span
+                          className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full transition-colors ${
+                            isActive
+                              ? "bg-[#017F80]/10 text-[#017F80] dark:bg-[#00CDAC]/15 dark:text-[#00CDAC]"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          {s.num}
+                        </span>
+                      </div>
+
+                      <div className="mt-5">
+                        <div className="text-[11px] text-slate-400 font-medium">{t(s.timeDe, s.timeEn)}</div>
+                        <div
+                          className={`text-sm font-semibold mt-0.5 transition-colors ${
+                            isActive ? "text-[#01223F] dark:text-white" : "text-slate-700 dark:text-slate-200"
+                          }`}
+                        >
+                          {t(s.titleDe, s.titleEn)}
+                        </div>
+                      </div>
+
+                      {/* Animated bottom progress bar for auto-advance */}
+                      <div className="mt-4 h-[2px] w-full rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                        {isActive && (
+                          <motion.div
+                            key={`prog-${activeStepIdx}-${stepsPaused}`}
+                            className="h-full bg-gradient-to-r from-[#017F80] to-[#00CDAC]"
+                            initial={{ width: "0%" }}
+                            animate={{ width: stepsPaused ? "100%" : "100%" }}
+                            transition={{ duration: stepsPaused ? 0.25 : 4.5, ease: "linear" }}
+                          />
+                        )}
+                        {isCompleted && <div className="h-full w-full bg-[#017F80]/50" />}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Smooth Animated Live Detail Stage */}
+            <div className="mt-5">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentStep.num}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  className="p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-[#011424]/90 backdrop-blur-sm flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm"
+                >
+                  <div className="space-y-1.5 max-w-2xl">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-[#017F80] dark:text-[#00CDAC]">
+                        {t("Schritt", "Step")} {currentStep.num}
+                      </span>
+                      <span className="text-slate-300 dark:text-white/20">·</span>
+                      <span className="text-sm font-semibold text-[#01223F] dark:text-white">
+                        {t(currentStep.titleDe, currentStep.titleEn)}
+                      </span>
+                      <Badge variant="outline" className="text-[10px] font-normal">
+                        {t(currentStep.actorDe, currentStep.actorEn)}
+                      </Badge>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {t(currentStep.tipDe, currentStep.tipEn)}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-2 shrink-0">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#017F80]/10 text-[#017F80] dark:bg-[#00CDAC]/10 dark:text-[#00CDAC] text-[11px] font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      {t(currentStep.outputDe, currentStep.outputEn)}
+                    </span>
+                    <Link
+                      href="/formation/checkout?country=DE&tier=basic"
+                      className="text-xs font-medium text-[#01223F] dark:text-white hover:text-[#017F80] inline-flex items-center gap-1 transition-colors"
+                    >
+                      {t("Jetzt kostenlos starten", "Start free now")}
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. VISUAL COUNTRY COMPARISON GRID (Large cards with structured comparison metrics & advantages) */}
+        <section className="py-20 border-b border-slate-200/70 dark:border-white/10">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC]">
+                  {t("Ländervergleich · Einzelunternehmen", "Country Comparison · Sole Proprietorship")}
+                </p>
+                <div className="flex items-center gap-2 mt-2">
+                  <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+                    {t("Wohnsitzländer im direkten Vergleich", "Compare Residence Countries")}
+                  </h2>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button type="button" className="text-slate-400 hover:text-[#017F80]">
+                        <HelpCircle className="w-4 h-4" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs text-xs">
+                      {t(
+                        "Ein Einzelunternehmen hängt rechtlich immer an deinem tatsächlichen Wohnsitz. Vergleiche Dauer, Amtskosten und lokale Steuervorteile.",
+                        "A sole proprietorship is always legally tied to your actual residence. Compare timelines, official fees, and local tax advantages."
+                      )}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </div>
+
+              {/* Clean Region Filter */}
+              <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#02182B] self-start md:self-auto">
+                {[
+                  { id: "all", label: t("Alle (6)", "All (6)") },
+                  { id: "dach", label: "DACH" },
+                  { id: "south", label: t("Südeuropa", "Southern EU") },
+                  { id: "benelux", label: "Benelux" },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setCountryRegion(f.id as any)}
+                    className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
+                      countryRegion === f.id
+                        ? "bg-white dark:bg-[#011424] text-[#01223F] dark:text-white shadow-sm"
+                        : "text-slate-500 hover:text-[#01223F] dark:hover:text-white"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {visibleCountries.map((c, idx) => (
+                <motion.div
+                  key={c.code}
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.35, delay: idx * 0.05 }}
+                  whileHover={{ y: -4 }}
+                  className={`group rounded-2xl border overflow-hidden flex flex-col justify-between bg-white dark:bg-[#011424] transition-shadow ${
+                    c.live
+                      ? "border-[#017F80] ring-1 ring-[#017F80]/20 shadow-[0_14px_34px_-16px_rgba(1,127,128,0.25)]"
+                      : "border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/25 hover:shadow-md"
                   }`}
                 >
-                  {isDe ? tab.labelDe : tab.labelEn}
-                </button>
-              ))}
-            </div>
-
-            {/* Cards Grid */}
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-              {filteredCountries.map(country => (
-                <div
-                  key={country.code}
-                  className="bg-white dark:bg-[#011424] border border-slate-200/80 dark:border-white/10 rounded-md overflow-hidden flex flex-col justify-between group"
-                >
                   <div>
-                    {/* Header Image with Flag */}
-                    <div className="relative h-28 overflow-hidden">
+                    {/* Large Visual Header */}
+                    <div className="relative h-32 w-full overflow-hidden bg-slate-200 dark:bg-slate-800">
                       <img
-                        src={country.image}
-                        alt={country.nameDe}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                        src={c.image}
+                        alt={t(c.nameDe, c.nameEn)}
+                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-                      <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xl leading-none">{country.flag}</span>
-                            <h3 className="text-base font-semibold text-white tracking-[-0.02em] truncate">
-                              {isDe ? country.nameDe : country.nameEn}
-                            </h3>
-                          </div>
-                          <p className="text-[11px] text-white/70 mt-0.5 truncate">
-                            {country.legalForm}
-                          </p>
-                        </div>
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#00CDAC] shrink-0">
-                          {country.processTime.split(' ')[0]}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#011424]/85 via-[#011424]/25 to-transparent" />
+                      <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                        <span
+                          className={`text-[10px] font-semibold px-2.5 py-1 rounded-full ${
+                            c.live
+                              ? "bg-[#00CDAC] text-[#01223F]"
+                              : "bg-black/60 backdrop-blur-sm text-white/90"
+                          }`}
+                        >
+                          {c.live ? t("Live · 0 € Starter", "Live · €0 Starter") : t("In Vorbereitung", "Coming Soon")}
                         </span>
+                      </div>
+                      <div className="absolute bottom-3 left-4 right-4 text-white">
+                        <div className="flex items-center gap-2 text-base font-semibold">
+                          <span>{c.flag}</span>
+                          <span>{t(c.nameDe, c.nameEn)}</span>
+                        </div>
+                        <div className="text-[11px] text-white/80 truncate">{c.form}</div>
                       </div>
                     </div>
 
-                    {/* Selection criteria — short labels; details in tooltips */}
-                    <div className="px-2.5 pt-2.5 pb-1">
-                      <div className="grid grid-cols-2 gap-0">
-                        <JurisdictionCriterion
-                          icon={Percent}
-                          label={copy("Steuer", "Tax")}
-                          value={country.taxShort}
-                          tip={country.taxRate}
-                        />
-                        <JurisdictionCriterion
-                          icon={CircleDollarSign}
-                          label={copy("Kapital", "Capital")}
-                          value={country.capitalShort}
-                          tip={country.minCapital}
-                        />
-                        <JurisdictionCriterion
-                          icon={Clock}
-                          label={copy("Dauer", "Time")}
-                          value={country.timeShort}
-                          tip={country.processTime}
-                        />
-                        <JurisdictionCriterion
-                          icon={Users}
-                          label={copy("Ideal für", "Best for")}
-                          value={isDe ? country.bestForShortDe : country.bestForShortEn}
-                          tip={isDe ? country.bestForDe : country.bestForEn}
-                        />
+                    {/* Structured 3-Metric Comparison Strip (identical layout across all 6 cards for instant comparison) */}
+                    <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-white/10 border-b border-slate-200/80 dark:border-white/10 bg-[#F7F9FB]/80 dark:bg-[#02182B]/70 text-center">
+                      <div className="py-2.5 px-2">
+                        <div className="text-[9px] uppercase tracking-wider text-slate-400">{t("Dauer", "Time")}</div>
+                        <div className="text-[11px] font-semibold mt-0.5 truncate">{t(c.durationDe, c.durationEn)}</div>
                       </div>
+                      <div className="py-2.5 px-2">
+                        <div className="text-[9px] uppercase tracking-wider text-slate-400">{t("Amt", "Gov. Fee")}</div>
+                        <div className="text-[11px] font-semibold mt-0.5 truncate">{t(c.officialFeeDe, c.officialFeeEn)}</div>
+                      </div>
+                      <div className="py-2.5 px-2">
+                        <div className="text-[9px] uppercase tracking-wider text-slate-400">{t("Vorteil", "Benefit")}</div>
+                        <div className="text-[11px] font-semibold text-[#017F80] dark:text-[#00CDAC] mt-0.5 truncate">
+                          {t(c.taxHighlightDe, c.taxHighlightEn)}
+                        </div>
+                      </div>
+                    </div>
 
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            type="button"
-                            className="mt-0.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-[#F7F7F7] dark:hover:bg-white/[0.04] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#00CDAC]/50"
-                          >
-                            <Sparkles
-                              className="w-3.5 h-3.5 text-[#017F80] dark:text-[#00CDAC] shrink-0"
-                              strokeWidth={1.5}
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-[9px] uppercase tracking-[0.14em] font-semibold text-slate-400 leading-none">
-                                {copy("Vorteil", "Edge")}
-                              </span>
-                              <span className="block text-xs font-semibold text-[#01223F] dark:text-white truncate mt-0.5">
-                                {isDe ? country.highlightShortDe : country.highlightShortEn}
-                              </span>
-                            </span>
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-[260px] text-xs leading-relaxed">
-                          <p className="font-semibold mb-0.5">{copy("Besonderer Vorteil", "Key advantage")}</p>
-                          <p className="text-muted-foreground">
-                            {isDe ? country.highlightDe : country.highlightEn}
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
+                    {/* Country-Specific Advantages */}
+                    <div className="p-5">
+                      <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                        {(isDe ? c.advantagesDe : c.advantagesEn).map((adv) => (
+                          <li key={adv} className="flex items-start gap-2">
+                            <Check className="w-3.5 h-3.5 text-[#017F80] dark:text-[#00CDAC] shrink-0 mt-0.5" />
+                            <span className="leading-snug">{adv}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
 
-                  {/* CTA Footer */}
-                  <div className="px-4 pb-4 pt-1">
+                  {/* Card Footer CTA */}
+                  <div className="px-5 pb-5 pt-2 flex items-center justify-between gap-2">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#017F80] cursor-help">
+                          <HelpCircle className="w-3.5 h-3.5" />
+                          {t("Voraussetzung", "Requirement")}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs text-xs">{t(c.tipDe, c.tipEn)}</TooltipContent>
+                    </Tooltip>
+
                     <Button
-                      onClick={() => handleCheckAvailability(country.code)}
-                      className="w-full h-10 rounded-md bg-[#01223F] hover:bg-[#017F80] dark:bg-white dark:text-[#01223F] dark:hover:bg-[#00CDAC] text-white font-semibold text-xs transition-colors flex items-center justify-center gap-2"
+                      asChild
+                      size="sm"
+                      variant={c.live ? "default" : "outline"}
+                      className={`h-8 text-xs rounded-lg ${
+                        c.live ? "bg-[#01223F] hover:bg-[#017F80] text-white" : ""
+                      }`}
                     >
-                      <span>{copy("Diese Jurisdiktion wählen", "Select this Jurisdiction")}</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <Link href={c.live ? `/formation/checkout?country=${c.code}&tier=basic` : "/waitlist"}>
+                        {c.live ? t("Kostenlos starten", "Start Free") : t("Warteliste", "Waitlist")}
+                        <ArrowRight className="w-3 h-3 ml-1.5" />
+                      </Link>
                     </Button>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* =========================================================================
-            6. THE 4-STEP REGULATED FORMATION JOURNEY
-        ========================================================================= */}
-        <section className="relative py-16 sm:py-24 bg-white dark:bg-[#011424] border-b border-slate-200/80 dark:border-white/10">
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-              {copy("Strukturierter Ablauf", "Formation Roadmap")}
-            </p>
-            <h2 className="mt-4 max-w-[28ch] text-3xl sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-              {copy("In 4 Schritten zur eingetragenen Gesellschaft", "4 Steps to Your Registered Company")}
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl">
-              {copy("Transparenter, nachvollziehbarer Ablauf mit ständiger Einsicht in den Bearbeitungsstatus in Ihrem Gründungs-Dashboard.", "Transparent, certified legal workflow with real-time tracking in your corporate formation dashboard.")}
-            </p>
-
-            <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Step 1 */}
-              <div className="relative p-5 sm:p-6 rounded-md bg-[#F7F7F7] dark:bg-[#02182B] border border-slate-200/80 dark:border-white/10 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xl font-semibold tracking-tight text-[#017F80] dark:text-[#00CDAC]">01</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#017F80] dark:text-[#00CDAC]">Sofort</span>
-                  </div>
-                  <h3 className="text-base font-semibold tracking-[-0.02em] text-[#01223F] dark:text-white mb-2">
-                    {copy("Namensprüfung & Freigabe", "Name Verification")}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {copy("Echtzeit-Abgleich Ihres Firmennamens gegen europäische Handelsregister (BRIS) und EUIPO-Markenverzeichnisse zur Vermeidung von Registerblockaden.", "Real-time check against European commercial registers and trademark databases to guarantee acceptance.")}
-                  </p>
-                </div>
-                <div className="mt-6 pt-4 border-t border-slate-200/60 dark:border-white/10 flex items-center gap-1.5 text-xs font-semibold text-[#017F80] dark:text-[#00CDAC]">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{copy("Kostenlos vorab", "Free Pre-Check")}</span>
-                </div>
+        {/* 7. CLEAN QONTO-STYLE PRICING (0 € / 79 € / 199 €) */}
+        <section className="py-16 border-b border-slate-200/70 dark:border-white/10 bg-[#F7F9FB]/60 dark:bg-[#02182B]/40">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8">
+            <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight">
+                  {t("Pakete (DE)", "Packages (DE)")}
+                </h2>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button type="button" className="text-slate-400 hover:text-[#017F80]">
+                      <HelpCircle className="w-4 h-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-xs">
+                    {t(
+                      "Starter ist dauerhaft 0 €. Keine individuelle Rechts-/Steuerberatung (§ 3 StBerG/RDG). Etwaige Gemeindegebühren bei Gewerbe (ca. 20–60 €) direkt ans Amt.",
+                      "Starter is €0 forever. No individual legal/tax advice. Optional municipal trade fee (~€20–€60) paid directly to the city."
+                    )}
+                  </TooltipContent>
+                </Tooltip>
               </div>
-
-              {/* Step 2 */}
-              <div className="relative p-5 sm:p-6 rounded-md bg-[#F7F7F7] dark:bg-[#02182B] border border-slate-200/80 dark:border-white/10 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xl font-semibold tracking-tight text-[#017F80] dark:text-[#00CDAC]">02</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#017F80] dark:text-[#00CDAC]">15–30 Min</span>
-                  </div>
-                  <h3 className="text-base font-semibold tracking-[-0.02em] text-[#01223F] dark:text-white mb-2">
-                    {copy("Digitale Urkundenerstellung", "Document Generation")}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {copy("Automatisierte Generierung von Gesellschaftsvertrag, Gesellschafterliste, UBO-Transparenzerklärung und Musterzeichnungen nach EU-Standard.", "Automated generation of Articles of Association, Shareholder Register, and UBO declarations aligned with EU law.")}
-                  </p>
-                </div>
-                <div className="mt-6 pt-4 border-t border-slate-200/60 dark:border-white/10 flex items-center gap-1.5 text-xs font-semibold text-[#017F80] dark:text-[#00CDAC]">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{copy("Rechtlich zertifiziert", "Legally Certified")}</span>
-                </div>
-              </div>
-
-              {/* Step 3 */}
-              <div className="relative p-5 sm:p-6 rounded-md bg-[#F7F7F7] dark:bg-[#02182B] border border-slate-200/80 dark:border-white/10 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xl font-semibold tracking-tight text-[#017F80] dark:text-[#00CDAC]">03</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#017F80] dark:text-[#00CDAC]">1–3 Tage</span>
-                  </div>
-                  <h3 className="text-base font-semibold tracking-[-0.02em] text-[#01223F] dark:text-white mb-2">
-                    {copy("Notarielle Beglaubigung", "Notary & Filing")}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {copy("Rechtssichere eIDAS-Videoidentifikation oder Einreichung via digitaler notarieller Gründungsvollmacht direkt beim zuständigen Registergericht.", "eIDAS 2.0 digital verification and direct registration filing with the authorized European court.")}
-                  </p>
-                </div>
-                <div className="mt-6 pt-4 border-t border-slate-200/60 dark:border-white/10 flex items-center gap-1.5 text-xs font-semibold text-[#017F80] dark:text-[#00CDAC]">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{copy("Keine Anreise nötig", "Zero Physical Travel")}</span>
-                </div>
-              </div>
-
-              {/* Step 4 */}
-              <div className="relative p-5 sm:p-6 rounded-md bg-[#F7F7F7] dark:bg-[#02182B] border border-slate-200/80 dark:border-white/10 border-l-2 border-l-[#01223F] dark:border-l-white flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xl font-semibold tracking-tight text-[#017F80] dark:text-[#00CDAC]">04</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#01223F] dark:text-white">Startklar</span>
-                  </div>
-                  <h3 className="text-base font-semibold tracking-[-0.02em] text-[#01223F] dark:text-white mb-2">
-                    {copy("Konto, Steuernummer & Go", "Bank Account & Go")}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {copy("Aushändigung der amtlichen Registerauszüge, Bereitstellung des europäischen Geschäftskontos (IBAN) und Beantragung der Steuernummer (USt-IdNr.).", "Official commercial extract delivery, European business IBAN setup, and VAT registration ready to bill clients.")}
-                  </p>
-                </div>
-                <div className="mt-6 pt-4 border-t border-slate-200/60 dark:border-white/10 flex items-center gap-1.5 text-xs font-semibold text-[#017F80] dark:text-[#00CDAC]">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{copy("Schlüsselfertig", "Turnkey Ready")}</span>
-                </div>
-              </div>
+              <span className="text-xs text-slate-500">{t("0 € Einstieg · kein Abo", "€0 start · no subscription")}</span>
             </div>
-          </div>
-        </section>
 
-        {/* =========================================================================
-            7. BANKING & FINTECH ECOSYSTEM (INSTANT READINESS)
-        ========================================================================= */}
-        <section className="relative py-12 sm:py-14 bg-[#F7F7F7] dark:bg-[#02182B] border-b border-slate-200/80 dark:border-white/10">
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500 dark:text-slate-400 mb-8">
-              {copy("Vollständige finanzielle Geschäftsfähigkeit ab Tag 1 mit unseren Partnern", "Instant Banking Readiness with Leading Financial Partners")}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 sm:gap-x-12">
-              {FORMATION_PARTNERS.map((partner) => (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PACKAGES.map((pkg) => (
                 <div
-                  key={partner.name}
-                  className="flex items-center gap-2.5 text-sm sm:text-base font-semibold text-[#01223F] dark:text-white"
+                  key={pkg.id}
+                  className={`rounded-2xl p-6 flex flex-col justify-between border bg-white dark:bg-[#011424] ${
+                    pkg.highlight ? "border-[#017F80] ring-1 ring-[#017F80]/20" : "border-slate-200/80 dark:border-white/10"
+                  }`}
                 >
-                  <BrandMark
-                    src={partner.logo}
-                    className="h-5 w-5 text-[#01223F] dark:text-white"
-                  />
-                  <span>{partner.name}</span>
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-base font-semibold">{pkg.name}</span>
+                      {pkg.highlight ? (
+                        <Badge className="bg-[#017F80] text-white text-[10px]">{t("Beliebt", "Popular")}</Badge>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">{t(pkg.timeDe, pkg.timeEn)}</span>
+                      )}
+                    </div>
+                    <div className="mt-4 text-3xl font-semibold tracking-tight">
+                      €{pkg.price}
+                      {pkg.price === 0 && (
+                        <span className="ml-2 text-xs font-normal text-[#017F80] dark:text-[#00CDAC]">
+                          {t("kostenlos", "free")}
+                        </span>
+                      )}
+                    </div>
+                    <ul className="mt-5 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                      {(isDe ? pkg.featuresDe : pkg.featuresEn).map((f) => (
+                        <li key={f} className="flex items-center gap-2">
+                          <Check className="w-3.5 h-3.5 text-[#017F80] dark:text-[#00CDAC] shrink-0" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Button
+                    asChild
+                    variant={pkg.highlight ? "default" : "outline"}
+                    className={`w-full mt-6 h-10 rounded-xl text-xs font-semibold ${
+                      pkg.highlight ? "bg-[#01223F] hover:bg-[#017F80] text-white" : ""
+                    }`}
+                  >
+                    <Link href={`/formation/checkout?country=DE&tier=${pkg.id}`}>
+                      {pkg.price === 0 ? t("Kostenlos starten", "Start for €0") : t("Auswählen", "Select")}
+                      <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                    </Link>
+                  </Button>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* =========================================================================
-            8. ZENBUSINESS SOCIAL PROOF: REAL FOUNDER EXPERIENCES & REVIEWS
-        ========================================================================= */}
-        <section className="relative py-16 sm:py-24 bg-white dark:bg-[#011424] border-b border-slate-200/80 dark:border-white/10">
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-              {copy("Erfolgsgeschichten", "Customer Testimonials")}
-            </p>
-            <h2 className="mt-4 max-w-[28ch] text-3xl sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-              {copy("Von Gründern für Gründer empfohlen", "Trusted by over 1,400+ European Founders")}
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl">
-              {copy("Echte Erfahrungen von Unternehmern, Facilitators und Tech-Gründern, die den ORIVE Digitalstandard nutzen.", "Hear how real entrepreneurs, facilitators, and digital leaders incorporated effortlessly with ORIVE.")}
-            </p>
-
-            <div className="mt-12 grid md:grid-cols-3 gap-4 sm:gap-5">
-              <div className="p-5 sm:p-6 rounded-md bg-[#F7F7F7] dark:bg-[#02182B] border border-slate-200/80 dark:border-white/10 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-1 mb-4" aria-hidden>
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-[#00CDAC] text-[#00CDAC]" />
-                    ))}
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
-                    {copy("„In 48 Stunden von der Satzung zur eingetragenen GmbH – ohne jemals ein Notariat betreten zu haben. Die Vorab-Freigabe des Geschäftskontos bei Qonto war ein absoluter Gamechanger für uns.“", "“From drafting articles to a fully registered GmbH in 48 hours without visiting a physical notary. The instant bank account setup was an absolute gamechanger.”")}
-                  </p>
-                </div>
-                <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between gap-3">
-                  <div>
-                    <h4 className="font-semibold text-[#01223F] dark:text-white text-xs sm:text-sm">Dr. Julian Bergmann</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">BioMed Systems GmbH · Berlin</p>
-                  </div>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#017F80] dark:text-[#00CDAC] shrink-0">
-                    🇩🇪 GmbH
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-5 sm:p-6 rounded-md bg-[#F7F7F7] dark:bg-[#02182B] border border-slate-200/80 dark:border-white/10 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-1 mb-4" aria-hidden>
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-[#00CDAC] text-[#00CDAC]" />
-                    ))}
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
-                    {copy("„Als Online-Facilitator und Coach arbeite ich mit Klienten in ganz Europa. Die EU Inc. über ORIVE einzurichten war unkompliziert, transparent und sofort steuerlich einsatzbereit.“", "“As an online facilitator working across Europe, setting up an EU Inc. via ORIVE was smooth, fully transparent, and ready to bill clients immediately.”")}
-                  </p>
-                </div>
-                <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between gap-3">
-                  <div>
-                    <h4 className="font-semibold text-[#01223F] dark:text-white text-xs sm:text-sm">Elena Vasquez</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Mindful Leadership EU Inc. · Wien</p>
-                  </div>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#017F80] dark:text-[#00CDAC] shrink-0">
-                    🇪🇺 EU Inc.
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-5 sm:p-6 rounded-md bg-[#F7F7F7] dark:bg-[#02182B] border border-slate-200/80 dark:border-white/10 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-1 mb-4" aria-hidden>
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-[#00CDAC] text-[#00CDAC]" />
-                    ))}
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
-                    {copy("„Die Worry-Free Compliance ist unbezahlbar. Das Transparenzregister und die jährlichen Registerpflichten laufen im Hintergrund auf Autopilot. Keine Bußgeldangst mehr.“", "“The Worry-Free Compliance service is priceless. Annual filings and transparency register updates run on autopilot in the background. Pure peace of mind.”")}
-                  </p>
-                </div>
-                <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between gap-3">
-                  <div>
-                    <h4 className="font-semibold text-[#01223F] dark:text-white text-xs sm:text-sm">Janis Lindner</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Nordic Commerce Ltd. · Hamburg</p>
-                  </div>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#017F80] dark:text-[#00CDAC] shrink-0">
-                    🇨🇾 Private Ltd.
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================================
-            9. EXECUTIVE PRICING & PACKAGES TABLE
-        ========================================================================= */}
-        <section className="relative py-16 sm:py-24 bg-[#F7F7F7] dark:bg-[#02182B] border-b border-slate-200/80 dark:border-white/10">
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-              {copy("Transparente Festpreise", "Transparent Fixed Pricing")}
-            </p>
-            <h2 className="mt-4 max-w-[28ch] text-3xl sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-              {copy("Wählen Sie Ihr Gründungspaket", "Choose Your Incorporation Package")}
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl">
-              {copy("Alle Pakete beinhalten rechtssichere Gründungsdokumente, Notarkorrespondenz und 24/7 Dokumentenzugriff.", "All packages include compliant articles, notary synchronization, and 24/7 access to your corporate vault.")}
-            </p>
-
-            {/* Mobile Cards View (< md) */}
-            <div className="grid grid-cols-1 gap-4 mt-12 md:hidden mb-8">
-              {/* Basic */}
-              <div className="bg-white dark:bg-[#011424] border border-slate-200/80 dark:border-white/10 rounded-md p-6">
-                <div className="flex justify-between items-center mb-3">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Basic</span>
-                  <span className="text-xs text-slate-400">7–10 Werktage</span>
-                </div>
-                <div className="text-3xl font-semibold tracking-tight text-[#01223F] dark:text-white">€299</div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">einmalig zzgl. amtl. Registergebühren</p>
-                <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400 mb-6">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Digitale Satzungserstellung</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Handelsregister-Einreichung</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Zugang zum Dokumentensafe</span></li>
-                  <li className="flex items-center gap-2 text-slate-400"><Check className="w-4 h-4 text-slate-300" /> <span>Worry-Free Compliance zubuchbar</span></li>
-                </ul>
-                <Button 
-                  onClick={() => router.push("/formation/checkout?tier=basic")} 
-                  variant="outline" 
-                  className="w-full h-11 text-xs font-semibold rounded-md border-slate-200 dark:border-white/15"
-                >
-                  Start Basic (€299)
-                </Button>
-              </div>
-
-              {/* Professional (Highlighted) */}
-              <div className="relative bg-white dark:bg-[#011424] border border-slate-200/80 dark:border-white/10 border-l-2 border-l-[#01223F] dark:border-l-white rounded-md p-6">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#017F80] dark:text-[#00CDAC] mb-3">
-                  {copy("Beliebteste Wahl · Empfohlen", "Most Popular Choice")}
-                </p>
-                <div className="flex justify-between items-center mb-3">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#01223F] dark:text-white">Professional</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">5–7 Werktage</span>
-                </div>
-                <div className="text-3xl font-semibold tracking-tight text-[#01223F] dark:text-white">€599</div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">Schlüsselfertige Gründung inklusive Steuern</p>
-                <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400 mb-6">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Alles aus Basic</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Steuerliche Erfassung & USt-IdNr.</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Geschäftskonto-Setup (SEPA-IBAN)</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>1h Rechts- & Strukturberatung</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>UBO-Transparenzregister-Eintragung</span></li>
-                  <li className="flex items-center gap-2 font-semibold text-[#01223F] dark:text-white"><ShieldCheck className="w-4 h-4 text-[#00CDAC]" /> <span>Inkl. 1 Jahr Worry-Free Compliance™</span></li>
-                </ul>
-                <Button 
-                  onClick={() => router.push("/formation/checkout?tier=professional")} 
-                  className="w-full h-11 rounded-md bg-[#01223F] hover:bg-[#017F80] dark:bg-white dark:text-[#01223F] dark:hover:bg-[#00CDAC] text-white font-semibold text-xs transition-colors"
-                >
-                  Start Professional (€599)
-                </Button>
-              </div>
-
-              {/* Premium */}
-              <div className="bg-white dark:bg-[#011424] border border-slate-200/80 dark:border-white/10 rounded-md p-6">
-                <div className="flex justify-between items-center mb-3">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Premium</span>
-                  <span className="text-xs text-slate-400">3–5 Werktage Express</span>
-                </div>
-                <div className="text-3xl font-semibold tracking-tight text-[#01223F] dark:text-white">€999</div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">Express-Verarbeitung & Concierge Support</p>
-                <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400 mb-6">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Alles aus Professional</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Express-Registereinreichung</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>3h persönliche Expertenberatung</span></li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00CDAC]" /> <span>Buchhaltungssoftware-Anbindung</span></li>
-                  <li className="flex items-center gap-2 font-semibold text-[#01223F] dark:text-white"><ShieldCheck className="w-4 h-4 text-[#00CDAC]" /> <span>Inkl. 1 Jahr Worry-Free Compliance™</span></li>
-                </ul>
-                <Button 
-                  onClick={() => router.push("/formation/checkout?tier=premium")} 
-                  variant="outline" 
-                  className="w-full h-11 text-xs font-semibold rounded-md border-slate-200 dark:border-white/15"
-                >
-                  Start Premium (€999)
-                </Button>
-              </div>
-            </div>
-
-            {/* Desktop Full Feature Matrix (hidden on mobile < md) */}
-            <div className="hidden md:block mt-12 bg-white dark:bg-[#011424] border border-slate-200/80 dark:border-white/10 rounded-md overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-slate-200/80 dark:border-white/10 bg-[#F7F7F7]/80 dark:bg-[#02182B]/60">
-                      <th className="p-6 font-semibold text-[#01223F] dark:text-white text-sm">Leistungsumfang</th>
-                      <th className="p-6 text-center">
-                        <span className="block font-semibold text-[#01223F] dark:text-white">Basic</span>
-                        <span className="text-2xl font-semibold tracking-tight text-[#01223F] dark:text-white mt-1 block">€299</span>
-                        <span className="text-[11px] text-slate-400">7–10 Werktage</span>
-                      </th>
-                      <th className="p-6 text-center border-x border-slate-200/80 dark:border-white/10 bg-[#F7F7F7] dark:bg-[#02182B] border-t-2 border-t-[#01223F] dark:border-t-white">
-                        <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#017F80] dark:text-[#00CDAC] mb-1">
-                          {copy("Beliebteste Wahl", "Most Popular")}
-                        </span>
-                        <span className="block font-semibold text-[#01223F] dark:text-white">Professional</span>
-                        <span className="text-2xl font-semibold tracking-tight text-[#01223F] dark:text-white mt-1 block">€599</span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">5–7 Werktage</span>
-                      </th>
-                      <th className="p-6 text-center">
-                        <span className="block font-semibold text-[#01223F] dark:text-white">Premium</span>
-                        <span className="text-2xl font-semibold tracking-tight text-[#01223F] dark:text-white mt-1 block">€999</span>
-                        <span className="text-[11px] text-slate-400">3–5 Werktage Express</span>
-                      </th>
-                      <th className="p-6 text-center">
-                        <span className="block font-semibold text-[#01223F] dark:text-white">Enterprise</span>
-                        <span className="text-2xl font-semibold tracking-tight text-[#01223F] dark:text-white mt-1 block">Individuell</span>
-                        <span className="text-[11px] text-slate-400">Multi-Entity & Holding</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-xs sm:text-sm">
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">Fachanwaltliche Mustersatzung & Urkunden</td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">Digitale Handelsregister-Einreichung</td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">Steuernummer & USt-IdNr. Beantragung</td>
-                      <td className="p-4 text-center text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">Geschäftskonto-Setup (SEPA / IBAN)</td>
-                      <td className="p-4 text-center text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">
-                        <span className="flex items-center gap-1.5 font-semibold text-[#01223F] dark:text-white">
-                          <ShieldCheck className="w-4 h-4 text-[#00CDAC]" />
-                          ORIVE Worry-Free Compliance™ (1 Jahr)
-                        </span>
-                      </td>
-                      <td className="p-4 text-center text-slate-400 text-xs">Option (€149/J.)</td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10 font-semibold text-[#01223F] dark:text-white">Inklusive</td>
-                      <td className="p-4 text-center font-semibold text-[#01223F] dark:text-white">Inklusive</td>
-                      <td className="p-4 text-center font-semibold text-[#01223F] dark:text-white">Dauerhaft</td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">Persönliche Rechts- & Strukturberatung</td>
-                      <td className="p-4 text-center text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10 font-semibold text-[#01223F] dark:text-white">1 Stunde</td>
-                      <td className="p-4 text-center font-semibold text-[#01223F] dark:text-white">3 Stunden</td>
-                      <td className="p-4 text-center font-semibold text-[#01223F] dark:text-white">Unbegrenzt</td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">Transparenzregister (UBO) Anmeldung</td>
-                      <td className="p-4 text-center text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">Express-Prioritätsbehandlung</td>
-                      <td className="p-4 text-center text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10 text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                    </tr>
-                    <tr>
-                      <td className="p-4 pl-6 font-medium text-[#01223F] dark:text-white">Dedizierter Betreuer & Holding-Struktur</td>
-                      <td className="p-4 text-center text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center bg-[#F7F7F7]/60 dark:bg-[#02182B]/40 border-x border-slate-200/60 dark:border-white/10 text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center text-slate-300 dark:text-slate-600">—</td>
-                      <td className="p-4 text-center"><Check className="w-4 h-4 text-[#00CDAC] mx-auto" /></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================================
-            10. COMPREHENSIVE EXPERT LEGAL FAQ
-        ========================================================================= */}
-        <section className="relative py-16 sm:py-24 bg-white dark:bg-[#011424] border-b border-slate-200/80 dark:border-white/10">
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
-            <div className="max-w-3xl mx-auto text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-                {copy("Häufige Rechts- & Gründungsfragen", "Frequently Asked Questions")}
-              </p>
-              <h2 className="mt-4 mx-auto max-w-[28ch] text-3xl sm:text-[2.5rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-                {copy("Wichtige Fragen zur digitalen Gründung", "Corporate Formation Knowledge Base")}
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-                {copy("Kompakte, fachanwaltlich verifizierte Antworten auf Ihre Gründungsfragen.", "Clear, compliant answers to standard corporate and tax questions.")}
-              </p>
-            </div>
-
-            <Accordion type="single" collapsible className="mt-12 max-w-3xl mx-auto space-y-2">
-              <AccordionItem value="faq-1" className="border-0 rounded-md px-5 bg-[#F7F7F7] dark:bg-[#02182B]">
-                <AccordionTrigger className="hover:no-underline py-4 text-left font-semibold tracking-[-0.01em] text-[#01223F] dark:text-white text-sm sm:text-base">
-                  {copy("Wie funktioniert die notarielle Beglaubigung 100% digital ohne physische Anreise?", "How does the notarization work 100% online without physical travel?")}
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {copy("Gemäß der europäischen Digitalisierungsrichtlinie (EU) 2019/1151 und den nationalen Umsetzungsgesetzen (wie dem deutschen DiRUG) können Gesellschaften vollständig im Online-Verfahren gegründet werden. Die Identitätsprüfung erfolgt rechtssicher über ein eIDAS-zertifiziertes Video-Ident-Verfahren. Alternativ erstellen wir eine digitale notarielle Gründungsvollmacht, sodass unser Notariatspartner die Eintragung für Sie vollzieht.", "Pursuant to Directive (EU) 2019/1151 on digital company formation, entities can be formed completely online. Identity verification is performed via eIDAS-qualified trust services and video identification, eliminating the need for physical notary appointments.")}
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="faq-2" className="border-0 rounded-md px-5 bg-[#F7F7F7] dark:bg-[#02182B]">
-                <AccordionTrigger className="hover:no-underline py-4 text-left font-semibold tracking-[-0.01em] text-[#01223F] dark:text-white text-sm sm:text-base">
-                  {copy("Benötige ich einen Wohnsitz im Gründungsland?", "Do I need to be a resident in the chosen jurisdiction?")}
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {copy("Nein. Gesellschafter und Geschäftsführer einer europäischen Kapitalgesellschaft (z. B. GmbH, EU Inc., S.L., Ltd.) müssen keinen Wohnsitz im jeweiligen Land haben. Das Unternehmen benötigt lediglich eine offizielle inländische Geschäftsadresse (Registered Office / Domiziladresse), die wir im Rahmen des Gründungsprozesses für Sie bereitstellen.", "No. Founders and managing directors of an EU entity are not required to reside in the country of incorporation. You only need a domestic registered seat, which we provide as part of our registered agent package.")}
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="faq-3" className="border-0 rounded-md px-5 bg-[#F7F7F7] dark:bg-[#02182B]">
-                <AccordionTrigger className="hover:no-underline py-4 text-left font-semibold tracking-[-0.01em] text-[#01223F] dark:text-white text-sm sm:text-base">
-                  {copy("Wann und wie muss das Stammkapital eingezahlt werden?", "When and how does share capital need to be deposited?")}
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {copy("Das hängt von der gewählten Rechtsform ab: Eine deutsche UG (haftungsbeschränkt) kann bereits ab 1 € Stammkapital gegründet werden, während bei einer GmbH mindestens 12.500 € (halbe Stammeinlage) auf das Firmenkonto eingezahlt werden müssen. Bei der EU Inc. oder portugiesischen Lda. genügt ebenfalls 1 €. Die Einzahlungsbestätigung der Bank wird direkt elektronisch an das Registergericht übermittelt.", "Capital requirements vary by entity: a German UG or Portuguese Lda can be started with just €1, whereas a German GmbH requires €12,500 initially deposited. The bank deposit confirmation is transmitted electronically to the commercial court.")}
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="faq-4" className="border-0 rounded-md px-5 bg-[#F7F7F7] dark:bg-[#02182B]">
-                <AccordionTrigger className="hover:no-underline py-4 text-left font-semibold tracking-[-0.01em] text-[#01223F] dark:text-white text-sm sm:text-base">
-                  {copy("Wie erhalte ich meine Steuernummer und USt-IdNr. (VAT ID)?", "How do I receive my tax number and European VAT ID?")}
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {copy("In unserem Professional- und Premium-Paket ist der steuerliche Erfassungsbogen enthalten. Sobald der Handelsregisterauszug vorliegt, reichen wir die Unterlagen beim zuständigen Finanzamt ein. Sie erhalten sowohl Ihre lokale Steuernummer als auch Ihre europäische Umsatzsteuer-Identifikationsnummer (USt-IdNr.) für grenzüberschreitende Rechnungsstellung.", "Our Professional and Premium packages include the official tax registration questionnaire. Once the register extract is issued, filings are submitted to the tax authority to issue both your corporate tax code and European VAT ID.")}
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="faq-5" className="border-0 rounded-md px-5 bg-[#F7F7F7] dark:bg-[#02182B]">
-                <AccordionTrigger className="hover:no-underline py-4 text-left font-semibold tracking-[-0.01em] text-[#01223F] dark:text-white text-sm sm:text-base">
-                  {copy("Was passiert, wenn das Register meinen Wunschnamen ablehnt?", "What happens if the commercial register rejects my proposed name?")}
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {copy("Durch unsere vorgeschaltete BRIS- und Markenprüfung passiert dies in weniger als 0,4% aller Fälle. Sollte das Register dennoch Einwände erheben, korrigieren und reichen wir den Gründungsantrag mit einem Alternativnamen kostenlos für Sie nach. Scheitert eine Gründung unverschuldet, greift unsere 100% Geld-zurück-Garantie.", "With our automated clearance pre-check, name conflicts happen in less than 0.4% of filings. If the registrar requests a modification, we amend and refile with an alternative name at zero additional cost.")}
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="faq-6" className="border-0 rounded-md px-5 bg-[#F7F7F7] dark:bg-[#02182B]">
-                <AccordionTrigger className="hover:no-underline py-4 text-left font-semibold tracking-[-0.01em] text-[#01223F] dark:text-white text-sm sm:text-base">
-                  {copy("Welche Rechtsform eignet sich am besten für Facilitators, Coaches & Praxen?", "Which legal structure is best for facilitators, coaches & private practices?")}
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {copy("Für den DACH-Raum ist die UG (haftungsbeschränkt) oder GmbH der anerkannte Goldstandard mit vollem Haftungsschutz. Für Coaches mit europaweiter digitaler Kundschaft eignet sich die EU Inc. oder eine zyprische Limited aufgrund schlanker Administration und attraktiver Steuersätze. In unserem Professional-Paket beraten wir Sie 1-on-1 zur optimalen Struktur.", "For DACH-focused founders, a GmbH or UG offers unmatched credibility and liability shielding. For cross-border online coaches, an EU Inc. or Cyprus Ltd offers streamlined administration and favorable taxation.")}
-                </AccordionContent>
-              </AccordionItem>
+        {/* 8. COMPACT FAQ */}
+        <section className="py-16">
+          <div className="max-w-2xl mx-auto px-5 sm:px-8">
+            <h2 className="text-xl font-semibold tracking-tight mb-6">FAQ</h2>
+            <Accordion type="single" collapsible>
+              {FAQS.map((item, idx) => (
+                <AccordionItem key={idx} value={`faq-${idx}`}>
+                  <AccordionTrigger className="text-left text-sm font-medium">
+                    {t(item.qDe, item.qEn)}
+                  </AccordionTrigger>
+                  <AccordionContent className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {t(item.aDe, item.aEn)}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
             </Accordion>
           </div>
         </section>
-
-        {/* =========================================================================
-            11. FINAL CONVERSION & ASSURANCE CTA
-        ========================================================================= */}
-        <section className="relative py-16 sm:py-24 bg-[#F7F7F7] dark:bg-[#02182B] border-b border-slate-200/80 dark:border-white/10">
-          <div className="max-w-[1120px] mx-auto px-5 sm:px-8">
-            <div className="max-w-2xl mx-auto text-center">
-              <h2 className="mx-auto max-w-[22ch] text-3xl sm:text-[2.75rem] font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-                {copy("Starten Sie Ihre digitale Unternehmensgründung heute", "Launch Your Digital European Entity Today")}
-              </h2>
-              <p className="mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-                {copy("Schützen Sie Ihr Privatvermögen, gewinnen Sie institutionelles Vertrauen bei Klienten und Kunden und eröffnen Sie Ihr vollwertiges europäisches Unternehmen in Rekordzeit.", "Shield your personal liability, gain corporate trust with participants and clients, and launch your fully compliant European entity in record time.")}
-              </p>
-
-              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <Button
-                  onClick={() => handleCheckAvailability()}
-                  className="w-full sm:w-auto h-12 px-6 rounded-md bg-[#01223F] hover:bg-[#017F80] dark:bg-white dark:text-[#01223F] dark:hover:bg-[#00CDAC] text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2"
-                >
-                  <span>{copy("Kostenlose Vorprüfung starten", "Start Free Clearance Check")}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </div>
-
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-4">
-                {copy("Dauert nur 2 Minuten · Keine Kreditkarte für die Vorprüfung erforderlich", "Takes only 2 minutes · No credit card required for clearance check")}
-              </p>
-            </div>
-          </div>
-        </section>
-
       </div>
     </Layout>
   );

@@ -5,8 +5,8 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 
 import { TetrisCatalog } from '@/components/TetrisCatalog';
 import { EMPTY_DISCOVERY, matchesDiscovery, type DiscoverySearch } from '@/components/DiscoverySearchBar';
-import { HeroConciergeChat } from '@/components/HeroConciergeChat';
-import { CategoryFacilitators } from '@/components/directory/CategoryFacilitators';
+import { HeroConciergeChat, HeroDirectoryBadge } from '@/components/HeroConciergeChat';
+import { CategoryFacilitators, directoryCatsFor } from '@/components/directory/CategoryFacilitators';
 import { OfferFeedStatus, useOfferFeed } from '@/components/OfferFeed';
 import { interleaveCatalog, isRetreat, seededShuffle } from '@/lib/catalogLayout';
 import { offeringSpan } from '@/lib/offeringSpan';
@@ -44,6 +44,19 @@ const quickCategories = [
   { id: 'Somatic Therapy', label: 'Somatik', labelEn: 'Somatics', icon: Brain },
   { id: 'Cacao & Ceremony', label: 'Zeremonien', labelEn: 'Ceremonies', icon: Flame },
   { id: 'Retreats', label: 'Retreats', labelEn: 'Retreats', icon: Globe2 },
+];
+
+// Hero city chips: the 8 cities with the most offers in the homepage feed (directory_search.city, all spellings),
+// measured 2026-11-24: Amsterdam 30, Zürich 30, Berlin 24, Dublin 24, Wien 23, Hamburg 21, Brüssel 21, Helsinki 20.
+const HERO_CITIES: { location: string; de: string; en: string }[] = [
+  { location: "Amsterdam", de: "Amsterdam", en: "Amsterdam" },
+  { location: "Zurich", de: "Zürich", en: "Zurich" },
+  { location: "Berlin", de: "Berlin", en: "Berlin" },
+  { location: "Dublin", de: "Dublin", en: "Dublin" },
+  { location: "Vienna", de: "Wien", en: "Vienna" },
+  { location: "Hamburg", de: "Hamburg", en: "Hamburg" },
+  { location: "Brussels", de: "Brüssel", en: "Brussels" },
+  { location: "Helsinki", de: "Helsinki", en: "Helsinki" },
 ];
 
 // Landing / Airbnb-style icon bar: only real directory categories.
@@ -267,47 +280,106 @@ function CategoryIconBar({
   onSelect: (id: string) => void;
   isDe: boolean;
 }) {
+  // Swipe widths (< lg): the list is rendered 3x and scrollLeft is moved by exactly one set width
+  // near the edges, so the bar loops endlessly (after Kambo comes Alle again). The jump lands on an
+  // identical pixel position, so it is invisible. On lg+ only the middle copy is shown, spread evenly.
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    let setWidth = 0;
+    let idle: ReturnType<typeof setTimeout> | null = null;
+    const measure = () => {
+      const a = el.querySelector<HTMLElement>('[data-cat-copy="0"]');
+      const b = el.querySelector<HTMLElement>('[data-cat-copy="1"]');
+      setWidth = a && b ? b.offsetLeft - a.offsetLeft : 0;
+    };
+    const loops = () => setWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+    const recenter = (hardOnly: boolean) => {
+      if (!loops()) return;
+      const x = el.scrollLeft;
+      const lo = hardOnly ? 24 : setWidth * 0.5;
+      const hi = hardOnly ? el.scrollWidth - el.clientWidth - 24 : setWidth * 1.5;
+      if (x < lo) el.scrollLeft = x + setWidth;
+      else if (x > hi) el.scrollLeft = x - setWidth;
+    };
+    const start = () => {
+      measure();
+      if (loops()) el.scrollLeft = setWidth;
+      else el.scrollLeft = 0;
+    };
+    const onScroll = () => {
+      // only hard edges while momentum is running (keeps iOS momentum), full recenter once idle
+      recenter(true);
+      if (idle) clearTimeout(idle);
+      idle = setTimeout(() => recenter(false), 140);
+    };
+    start();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => start()) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      ro?.disconnect();
+      if (idle) clearTimeout(idle);
+    };
+  }, [categories.length]);
+
   return (
     <div
       id="category-icon-bar"
       className="sticky top-16 z-40 scroll-mt-16 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-[#011B33]/95"
     >
       <div
+        ref={barRef}
         role="tablist"
         aria-label={isDe ? "Kategorien" : "Categories"}
-        className="no-scrollbar flex items-stretch gap-0 overflow-x-auto overscroll-x-contain px-1 sm:px-6 lg:px-10 xl:px-16"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        className="no-scrollbar flex items-stretch gap-1 overflow-x-auto overscroll-x-contain px-4 sm:gap-2 sm:px-6 lg:justify-between lg:gap-0 lg:overflow-visible lg:px-10 xl:px-16"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}
       >
-        {categories.map((cat) => {
-          const Icon = cat.icon;
-          const isActive = selected === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => onSelect(cat.id)}
-              className={cn(
-                "group flex min-w-[68px] shrink-0 flex-col items-center justify-end gap-1.5 border-b-2 px-3 pt-3 pb-2.5 text-[11px] font-medium leading-none tracking-tight transition-colors",
-                isActive
-                  ? "border-[#00CDAC] text-slate-900 dark:text-white"
-                  : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:text-white/50 dark:hover:border-white/30 dark:hover:text-white"
-              )}
-            >
-              <Icon
+        {[0, 1, 2].flatMap((copy) =>
+          categories.map((cat, idx) => {
+            const Icon = cat.icon;
+            const isActive = selected === cat.id;
+            const clone = copy !== 1;
+            return (
+              <button
+                key={`${copy}-${cat.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-hidden={clone ? true : undefined}
+                tabIndex={clone ? -1 : undefined}
+                data-cat-copy={idx === 0 ? String(copy) : undefined}
+                onClick={() => onSelect(cat.id)}
                 className={cn(
-                  "h-6 w-6 transition-colors",
-                  isActive
-                    ? "text-[#00CDAC]"
-                    : "text-slate-400 group-hover:text-slate-600 dark:text-white/40 dark:group-hover:text-white/70"
+                  "group flex min-w-[64px] shrink-0 items-stretch justify-center px-1 pt-3 text-[11px] font-medium leading-none tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-[#00CDAC]/60 lg:min-w-0 lg:flex-1 lg:basis-0 lg:px-0.5",
+                  clone && "lg:hidden"
                 )}
-                strokeWidth={1.6}
-              />
-              <span className="whitespace-nowrap">{isDe ? cat.label : cat.labelEn}</span>
-            </button>
-          );
-        })}
+              >
+                <span
+                  className={cn(
+                    "flex flex-col items-center justify-end gap-1.5 border-b-2 px-1.5 pb-2.5 transition-colors",
+                    isActive
+                      ? "border-[#00CDAC] text-slate-900 dark:text-white"
+                      : "border-transparent text-slate-500 group-hover:border-slate-300 group-hover:text-slate-800 dark:text-white/50 dark:group-hover:border-white/30 dark:group-hover:text-white"
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-6 w-6 transition-colors",
+                      isActive
+                        ? "text-[#00CDAC]"
+                        : "text-slate-400 group-hover:text-slate-600 dark:text-white/40 dark:group-hover:text-white/70"
+                    )}
+                    strokeWidth={1.6}
+                  />
+                  <span className="whitespace-nowrap">{isDe ? cat.label : cat.labelEn}</span>
+                </span>
+              </button>
+            );
+          })
+        )}
       </div>
     </div>
   );
@@ -502,17 +574,47 @@ export function MarketplaceContent({
 
   const isLandingHero = landingHero || !showCatalog;
   // landing page: further offers continue in the same card grid (Robert, 2026-11-10: no break, no extra heading)
-  const offerFeed = useOfferFeed({ enabled: isLandingHero && showCatalog, de: isDe, categoryId: selectedCategory });
-  const europeCities = isDe
-    ? ["Berlin", "Amsterdam", "Lissabon", "Wien", "Barcelona", "Zürich", "Paris", "Kopenhagen"]
-    : ["Berlin", "Amsterdam", "Lisbon", "Vienna", "Barcelona", "Zurich", "Paris", "Copenhagen"];
+  // Hero city chips (2026-11-23): only cities with real directory offers (counts from directory_search.city,
+  // all spellings). `location` is the English name: it filters the event catalog (as before) and the offer feed
+  // (server matches DE/EN/local spellings, e.g. Wien/Vienna, Zürich/Zurich, Lisboa/Lissabon).
+  const activeCity = discovery.location || "";
+  const offerFeed = useOfferFeed({ enabled: showCatalog && (isLandingHero || !!activeCity), de: isDe, categoryId: selectedCategory, city: activeCity });
+  const europeCities = HERO_CITIES.map((c) => ({ ...c, label: isDe ? c.de : c.en }));
+  const activeCityLabel = HERO_CITIES.find((c) => c.location === activeCity)?.[isDe ? "de" : "en"] || activeCity;
 
-  function applyCityFilter(city: string) {
-    const location = city === "Lissabon" ? "Lisbon" : city === "Wien" ? "Vienna" : city === "Zürich" ? "Zurich" : city === "Kopenhagen" ? "Copenhagen" : city;
-    setDiscovery((prev) => ({ ...prev, location }));
-    setSelectedCategory("all");
+  function applyCityFilter(location: string) {
+    // tapping the active chip resets the city; the selected category stays (city + category combine)
+    setDiscovery((prev) => ({ ...prev, location: prev.location === location ? "" : location }));
     document.getElementById("marketplace-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  const feedEmpty = selectedCategory !== "all" || activeCity ? (
+                  <div className="mx-auto max-w-lg px-2 py-10 text-center">
+                    <p className="text-sm text-slate-600 dark:text-white/65">
+                      {activeCity && selectedCategory !== "all"
+                        ? (isDe
+                          ? `In ${activeCityLabel} gibt es in dieser Kategorie gerade keine Angebote in der Übersicht.`
+                          : `There are no offers in this category in ${activeCityLabel} in the feed right now.`)
+                        : activeCity
+                          ? (isDe ? `In ${activeCityLabel} sind gerade keine Angebote in der Übersicht.` : `There are no offers in ${activeCityLabel} in the feed right now.`)
+                          : (isDe
+                            ? "In dieser Kategorie sind gerade keine Angebote in der Übersicht."
+                            : "There are no offers in this category in the feed right now.")}
+                    </p>
+                    <Link
+                      href={activeCity
+                        ? `/facilitators?city=${encodeURIComponent(activeCityLabel)}${selectedCategory !== "all" ? `&cat=${encodeURIComponent((directoryCatsFor(selectedCategory) || [selectedCategory])[0])}` : ""}`
+                        : `/facilitators?cat=${encodeURIComponent(selectedCategory)}`}
+                      className="mt-4 inline-flex items-center justify-center rounded-full bg-[#00CDAC] px-4 py-2 text-xs font-bold text-white hover:bg-[#02AAB0]"
+                    >
+                      {activeCity
+                        ? (isDe ? `Facilitators in ${activeCityLabel} ansehen` : `See facilitators in ${activeCityLabel}`)
+                        : isDe
+                          ? `Facilitators für ${iconCategories.find((c) => c.id === selectedCategory)?.label || "diese Kategorie"} ansehen`
+                          : `See facilitators for ${iconCategories.find((c) => c.id === selectedCategory)?.labelEn || "this category"}`}
+                    </Link>
+                  </div>
+                ) : undefined;
 
   return (
     <div className="w-full min-h-screen overflow-x-hidden bg-background text-left">
@@ -523,6 +625,7 @@ export function MarketplaceContent({
           <HeroGenerationsBackdrop />
           <div className="relative z-10 mx-auto w-full max-w-[1600px]">
             <div className="relative mb-4 text-center sm:mb-5 lg:mb-12">
+              <HeroDirectoryBadge />
               <h1 className="relative mb-2 text-3xl font-bold leading-[1.1] tracking-tighter text-slate-900 dark:text-white sm:text-4xl md:text-[2.75rem] lg:mb-6 lg:text-[4rem] xl:text-[4.5rem] 2xl:text-[5rem]">
                 {isDe ? "Finde, was dir " : "Find what's "}
                 <span className="bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] bg-clip-text text-transparent">
@@ -638,27 +741,24 @@ export function MarketplaceContent({
 
             <div className="mt-4 flex flex-wrap gap-1.5">
               {europeCities.map((city) => {
-                const active =
-                  discovery.location &&
-                  (discovery.location === city ||
-                    (city === "Lissabon" && discovery.location === "Lisbon") ||
-                    (city === "Wien" && discovery.location === "Vienna") ||
-                    (city === "Zürich" && discovery.location === "Zurich") ||
-                    (city === "Kopenhagen" && discovery.location === "Copenhagen"));
+                const active = activeCity === city.location;
                 return (
                   <button
-                    key={city}
+                    key={city.location}
                     type="button"
-                    onClick={() => applyCityFilter(city)}
+                    aria-pressed={active}
+                    aria-label={active ? (isDe ? `Filter ${city.label} entfernen` : `Remove filter ${city.label}`) : undefined}
+                    onClick={() => applyCityFilter(city.location)}
                     className={cn(
                       "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
                       active
-                        ? "border-[#00CDAC]/50 bg-[#00CDAC]/10 text-[#008975] dark:text-[#00CDAC]"
+                        ? "border-[#00CDAC] bg-[#00CDAC]/15 text-[#007A68] shadow-sm dark:text-[#00CDAC]"
                         : "border-slate-200/80 bg-white/80 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-white/60 dark:hover:text-white"
                     )}
                   >
                     <MapPin className="h-3 w-3 opacity-60" />
-                    {city}
+                    {city.label}
+                    {active ? <X className="-mr-0.5 h-3 w-3" aria-hidden="true" /> : null}
                   </button>
                 );
               })}
@@ -743,35 +843,85 @@ export function MarketplaceContent({
           ) : null}
 
           {isLandingHero ? (
-            <div data-offer-feed aria-busy={offerFeed.status === "loading"}>
-              <TetrisCatalog
-                groups={categorizedOfferings}
-                tail={offerFeed.tiles}
-                onTailFail={offerFeed.onFail}
-                pending={!offerFeed.tiles.length && offerFeed.status !== "end" && offerFeed.status !== "error"}
-                empty={selectedCategory !== "all" ? (
-                  <div className="mx-auto max-w-lg px-2 py-10 text-center">
-                    <p className="text-sm text-slate-600 dark:text-white/65">
-                      {isDe
-                        ? "In dieser Kategorie sind gerade keine Angebote in der Übersicht."
-                        : "There are no offers in this category in the feed right now."}
-                    </p>
-                    <Link
-                      href={`/facilitators?cat=${encodeURIComponent(selectedCategory)}`}
-                      className="mt-4 inline-flex items-center justify-center rounded-full bg-[#00CDAC] px-4 py-2 text-xs font-bold text-white hover:bg-[#02AAB0]"
-                    >
-                      {isDe
-                        ? `Facilitators für ${iconCategories.find((c) => c.id === selectedCategory)?.label || "diese Kategorie"} ansehen`
-                        : `See facilitators for ${iconCategories.find((c) => c.id === selectedCategory)?.labelEn || "this category"}`}
-                    </Link>
+            <>
+              <div data-offer-feed aria-busy={offerFeed.status === "loading"}>
+                <TetrisCatalog
+                  groups={categorizedOfferings}
+                  tail={offerFeed.tiles}
+                  onTailFail={offerFeed.onFail}
+                  pending={!offerFeed.tiles.length && offerFeed.status !== "end" && offerFeed.status !== "error"}
+                  empty={feedEmpty}
+                />
+                <OfferFeedStatus feed={offerFeed} />
+              </div>
+
+              <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-8 sm:px-6 lg:px-10 xl:px-16">
+                <div className="grid gap-5 md:grid-cols-2">
+                  <div className="rounded-3xl border border-slate-200/90 bg-gradient-to-br from-[#EBF7F5] to-white p-7 dark:border-white/10 dark:from-[#012847] dark:to-[#011B33] flex flex-col justify-between">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC]">
+                        {isDe ? "Für Facilitators & Studios" : "For Facilitators & Studios"}
+                      </p>
+                      <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#01223F] dark:text-white">
+                        {isDe ? "0 % Provision. Reichweite & PowerUps nach Bedarf." : "0% commission. Reach & PowerUps as you grow."}
+                      </h3>
+                      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {isDe
+                          ? "Starte gratis bis 10 Buchungen/Monat (danach optional 29 €/Monat Pro). Fülle freie Plätze ab 0,39 € pro Kontakt oder buche Done-for-you Setup & QR-Kits."
+                          : "Start free up to 10 bookings/month (then optional €29/month Pro). Fill open spots from €0.39 per contact or book done-for-you setup & QR kits."}
+                      </p>
+                    </div>
+                    <div className="mt-5">
+                      <Link
+                        href="/for-facilitators#preise"
+                        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-105 transition-all"
+                      >
+                        {isDe ? "Preise, Boost & PowerUps ansehen" : "See Pricing, Boost & PowerUps"}
+                        <ChevronRight className="w-4 h-4" />
+                      </Link>
+                    </div>
                   </div>
-                ) : undefined}
-              />
-              <OfferFeedStatus feed={offerFeed} />
-            </div>
+
+                  <div className="rounded-3xl border border-slate-200/90 bg-white p-7 dark:border-white/10 dark:bg-[#021222] flex flex-col justify-between">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC]">
+                        {isDe ? "ORIVE for Teams · B2B" : "ORIVE for Teams · B2B"}
+                      </p>
+                      <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#01223F] dark:text-white">
+                        {isDe ? "Team-Workshops, Offsites & Mitarbeiter-Guthaben" : "Team workshops, offsites & employee credits"}
+                      </h3>
+                      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {isDe
+                          ? "Breathwork, Eisbaden, Sound & Yoga für Unternehmen – Team-Sessions ab 490 €, Offsites ab 2.900 € oder flexible Mitarbeiter-Guthaben einfach auf Rechnung."
+                          : "Breathwork, ice bathing, sound & yoga for companies – team sessions from €490, offsites from €2,900 or flexible employee credits on invoice."}
+                      </p>
+                    </div>
+                    <div className="mt-5">
+                      <Link
+                        href="/for-teams"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#01223F] dark:bg-white px-5 py-2.5 text-xs font-bold text-white dark:text-[#01223F] hover:opacity-90 transition-opacity"
+                      >
+                        {isDe ? "ORIVE for Teams entdecken" : "Explore ORIVE for Teams"}
+                        <ChevronRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
           ) : (
             <>
-              <TetrisCatalog groups={categorizedOfferings} />
+              {/* /marketplace: a city chip adds the directory offers of that city (offer feed), like on the homepage */}
+              <div data-offer-feed aria-busy={activeCity ? offerFeed.status === "loading" : undefined}>
+                <TetrisCatalog
+                  groups={categorizedOfferings}
+                  tail={activeCity ? offerFeed.tiles : undefined}
+                  onTailFail={activeCity ? offerFeed.onFail : undefined}
+                  pending={Boolean(activeCity) && !offerFeed.tiles.length && offerFeed.status !== "end" && offerFeed.status !== "error"}
+                  empty={activeCity ? feedEmpty : undefined}
+                />
+                {activeCity ? <OfferFeedStatus feed={offerFeed} /> : null}
+              </div>
               <div className="mx-auto w-full max-w-[1600px] px-4 pb-12 pt-6 sm:px-6 lg:px-10 xl:px-16">
               <CategoryFacilitators
                 categoryId={selectedCategory}

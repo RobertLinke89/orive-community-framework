@@ -63,14 +63,14 @@ export function Terms() {
               ? [
                   "Marktplatzpreise sind in Euro, sofern nicht anders angegeben.",
                   "Bei ORIVE-Buchungen: Karte wird bei der Buchung über Stripe gespeichert; Abbuchung nach der Session bzw. gemäß dem am Listing ausgewiesenen Zahlungszeitpunkt.",
-                  "Zusätzlich zum Angebotspreis fällt 1,00 € ORIVE-Vermittlungsgebühr an. Der vereinbarte Satz geht an den Facilitator (abzüglich Stripe-/Auszahlungskosten, soweit ausgewiesen).",
+                  "Zusätzlich zum Angebotspreis fällt 2,49 € ORIVE-Servicegebühr an. Der vereinbarte Satz geht an den Facilitator (abzüglich Stripe-/Auszahlungskosten, soweit ausgewiesen).",
                   "Kartennummern werden nicht auf orive.co gespeichert. Zahlungsdaten verarbeitet Stripe.",
                   "Partnerlistings: Endpreis und Zahlung ausschließlich beim Partner.",
                 ]
               : [
                   "Marketplace prices are in euro unless stated otherwise.",
                   "On ORIVE bookings: the card is saved at booking via Stripe; the charge runs after the session or at the timing shown on the listing.",
-                  "A €1.00 ORIVE intermediation fee is added to the offering price. The agreed rate goes to the facilitator (less Stripe/payout costs where disclosed).",
+                  "A €2.49 ORIVE service fee is added to the offering price. The agreed rate goes to the facilitator (less Stripe/payout costs where disclosed).",
                   "Card numbers are not stored on orive.co. Stripe processes payment data.",
                   "Partner listings: final price and payment sit solely with the partner.",
                 ]

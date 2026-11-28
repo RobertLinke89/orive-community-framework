@@ -41,7 +41,7 @@ type Manifest = { license_note?: string; topics: Record<string, ManifestEntry[]>
 const DATA = manifest as Manifest;
 
 const TOPIC_TESTS: { id: TopicId; test: RegExp }[] = [
-  { id: "ice", test: /\b(eisbaden|eisbad|eistauchen|eisschwimmen|ice\s*bath|icebath|ice-bath|ice\s*immers|cold\s*plunge|cold\s*expos|kaltwasser|kältetrain|kaeltetrain|kältetherapie|kaeltetherapie|kaltbad|winterschwimm|wim\s*hof|wimhof|cryo|ijsbad|bain de glace|ledena)\b/i },
+  { id: "ice", test: /\b(eisbaden|eisbad|eistauchen|eisschwimmen|ice\s*bath|ice\s*bathing|icebath|ice-bath|eisbäder|eisbaeder|ice\s*immers|cold\s*plunge|cold\s*expos|kaltwasser|kältetrain|kaeltetrain|kältetherapie|kaeltetherapie|kaltbad|winterschwimm|wim\s*hof|wimhof|cryo|ijsbad|bain de glace|ledena)\b/i },
   { id: "sauna", test: /\b(sauna|aufguss|schwitzhütte|schwitzhuette|sweat lodge|dampfbad|hammam|banya|banja|infrarot|infrared sauna)\b/i },
   { id: "sound", test: /\b(klangheilung|klangbad|klangschale|klangmassage|klangreise|klangtherapie|\bklang\b|sound healing|soundhealing|sound bath|soundbath|singing bowl|gongbad|gong bath|\bgong\b|crystal bowl|bain sonore)\b/i },
   { id: "yoga", test: /\b(yoga|vinyasa|ashtanga|hatha|yin yoga|kundalini|asana|yogini|yogalehrer|joga)\b/i },
@@ -66,6 +66,26 @@ export function detectTopic(text: string): TopicId {
     if (row.test.test(t)) return row.id;
   }
   return "wellness";
+}
+
+// Directory categories (feed filter chips) -> topic folder.
+const CATEGORY_TOPIC: Record<string, TopicId> = {
+  "Ice Bathing": "ice", "Cold Therapy": "ice", Yoga: "yoga", "Sound Healing": "sound", "Sauna & Heat": "sauna",
+  Kambo: "kambo", Breathwork: "breathwork", Meditation: "meditation", BodyWork: "bodywork",
+  "Life Coaching": "coaching", "Personal Coaching": "coaching", Mindfulness: "mindfulness", "Spiritual Growth": "spiritual",
+};
+
+export function topicForCategory(cat: string | null | undefined): TopicId | null {
+  return (cat && CATEGORY_TOPIC[cat]) || null;
+}
+
+/** With an active category filter: the offer title decides when it names a topic, otherwise the filter topic. */
+function topicOf(item: { text: string; title?: string; hint?: TopicId | null }): TopicId {
+  if (item.hint) {
+    const own = detectTopic(item.title || "");
+    return own !== "wellness" ? own : item.hint;
+  }
+  return detectTopic(item.text);
 }
 
 function pool(topic: TopicId): ManifestEntry[] {
@@ -115,16 +135,16 @@ export function topicImageFor(id: string, text: string): TopicImage | null {
 }
 
 /** Assign topic images to a list of offers, avoiding neighbours and early repeats. */
-export function assignTopicImages<T extends { id: string; text: string }>(
+export function assignTopicImages<T extends { id: string; text: string; title?: string; hint?: TopicId | null }>(
   items: T[],
-  neighbourWindow = 6,
+  neighbourWindow = 12,
   noRepeatFirst = 30,
 ): TopicImage[] {
   const usedEarly = new Set<string>();
   const recent: string[] = [];
   const out: TopicImage[] = [];
   for (const item of items) {
-    const topic = detectTopic(item.text);
+    const topic = topicOf(item);
     const itemsPool = pool(topic);
     if (!itemsPool.length) {
       const fallback = topicImageFor(item.id, item.text);
@@ -132,16 +152,18 @@ export function assignTopicImages<T extends { id: string; text: string }>(
       continue;
     }
     const start = hash(String(item.id || item.text)) % itemsPool.length;
-    let picked: ManifestEntry | null = null;
-    for (let step = 0; step < itemsPool.length; step++) {
-      const cand = itemsPool[(start + step) % itemsPool.length];
-      const inRecent = recent.includes(cand.id);
-      const earlyRepeat = out.length < noRepeatFirst && usedEarly.has(cand.id);
-      if (inRecent || earlyRepeat) continue;
-      picked = cand;
-      break;
-    }
-    if (!picked) picked = itemsPool[start];
+    // Pass 1: no neighbour repeat and no early repeat. Pass 2: neighbour rule only
+    // (small pools, e.g. yoga, run out of unused files in the first 30). Pass 3: anything.
+    const pickWith = (allowEarly: boolean): ManifestEntry | null => {
+      for (let step = 0; step < itemsPool.length; step++) {
+        const cand = itemsPool[(start + step) % itemsPool.length];
+        if (recent.includes(cand.id)) continue;
+        if (!allowEarly && out.length < noRepeatFirst && usedEarly.has(cand.id)) continue;
+        return cand;
+      }
+      return null;
+    };
+    const picked: ManifestEntry = pickWith(false) || pickWith(true) || itemsPool[start];
     const img = toImage(picked, topic);
     out.push(img);
     usedEarly.add(picked.id);

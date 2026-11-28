@@ -20,11 +20,6 @@ export function Footer() {
   const handleThemeToggle = () => {
     const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
     setTheme(nextTheme);
-    if (typeof window !== 'undefined') {
-      const root = document.documentElement;
-      root.classList.remove('light', 'dark');
-      root.classList.add(nextTheme);
-    }
   };
 
   return (
@@ -82,6 +77,16 @@ export function Footer() {
               <li>
                 <Link href="/for-facilitators" className="hover:text-slate-900 dark:hover:text-white/90 transition-colors">
                   {copy("Werde ORIVE Facilitator", "Become an ORIVE Facilitator")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/for-facilitators#preise" className="hover:text-slate-900 dark:hover:text-white/90 transition-colors">
+                  {copy("Preise, Boost & PowerUps", "Pricing, Boost & PowerUps")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/for-teams" className="hover:text-slate-900 dark:hover:text-white/90 transition-colors">
+                  {copy("ORIVE for Teams (B2B)", "ORIVE for Teams (B2B)")}
                 </Link>
               </li>
               <li>

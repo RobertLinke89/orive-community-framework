@@ -277,8 +277,8 @@ const de = {
         detail: "Ein Profil, sichtbare Termine, verbindliche Buchung. Weniger Hin und Her.",
       },
       {
-        title: "0 € Fix",
-        detail: "Keine monatliche Gebühr für den Arbeitsraum. Du zahlst über den Buchungsfluss.",
+        title: "0 € Start",
+        detail: "Bis 10 Buchungen/Monat gratis bei 0 % Provision. Danach optional 29 €/Monat Pro.",
       },
     ],
   },
@@ -368,8 +368,8 @@ const en = {
         detail: "One profile, visible dates, binding booking. Less back-and-forth.",
       },
       {
-        title: "€0 fixed",
-        detail: "No monthly fee for the workspace. You earn through the booking flow.",
+        title: "€0 to start",
+        detail: "Up to 10 bookings/month free at 0% commission. Then optional €29/month Pro.",
       },
     ],
   },

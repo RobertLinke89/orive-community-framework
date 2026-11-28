@@ -1,414 +1,428 @@
 "use client";
 
+import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { BusinessNameLoader } from "@/components/BusinessNameLoader";
+import Link from "next/link";
+import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowRight, Check, RefreshCw } from "lucide-react";
-import { useLanguage } from "@/hooks/useLanguage";
-import { Layout } from "@/components/Layout";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Info,
+  Loader2,
+  Mail,
+  Search,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+import { toast } from "sonner";
 
-type CountryOffer = {
-  code: string;
-  flag: string;
-  nameDe: string;
-  nameEn: string;
-  legalForm: string;
-  price: number;
-  durationDe: string;
-  durationEn: string;
-  pendingDe: string;
-  pendingEn: string;
-  status: "available" | "pending";
-};
-
-const countryOffers: CountryOffer[] = [
-  {
-    code: "EU",
-    flag: "🇪🇺",
-    nameDe: "EU Inc.",
-    nameEn: "EU Inc.",
-    legalForm: "28. Regime",
-    price: 599,
-    durationDe: "24–48 Stunden",
-    durationEn: "24–48 hours",
-    pendingDe: "Multi-State Branch · USt-IdNr. Express",
-    pendingEn: "Multi-state branch · VAT ID express",
-    status: "available",
-  },
-  {
-    code: "DE",
-    flag: "🇩🇪",
-    nameDe: "Deutschland",
-    nameEn: "Germany",
-    legalForm: "GmbH / UG",
-    price: 599,
-    durationDe: "5–8 Werktage",
-    durationEn: "5–8 business days",
-    pendingDe: "Gewerbe online · Transparenzregister Auto-Sync",
-    pendingEn: "Trade licence online · UBO auto-sync",
-    status: "available",
-  },
-  {
-    code: "AT",
-    flag: "🇦🇹",
-    nameDe: "Österreich",
-    nameEn: "Austria",
-    legalForm: "GmbH",
-    price: 649,
-    durationDe: "5–7 Werktage",
-    durationEn: "5–7 business days",
-    pendingDe: "FlexKapG-Vorlage · Firmenbuch Live-Status",
-    pendingEn: "FlexKapG template · Live Firmenbuch status",
-    status: "available",
-  },
-  {
-    code: "NL",
-    flag: "🇳🇱",
-    nameDe: "Niederlande",
-    nameEn: "Netherlands",
-    legalForm: "B.V.",
-    price: 699,
-    durationDe: "3–5 Werktage",
-    durationEn: "3–5 business days",
-    pendingDe: "KVK Express · Innovationsbox-Onboarding",
-    pendingEn: "KVK express · Innovation box onboarding",
-    status: "available",
-  },
-  {
-    code: "ES",
-    flag: "🇪🇸",
-    nameDe: "Spanien",
-    nameEn: "Spain",
-    legalForm: "S.L.",
-    price: 549,
-    durationDe: "5–7 Werktage",
-    durationEn: "5–7 business days",
-    pendingDe: "CIRCE-Vollautomation · NIF Express",
-    pendingEn: "CIRCE full automation · NIF express",
-    status: "available",
-  },
-  {
-    code: "PT",
-    flag: "🇵🇹",
-    nameDe: "Portugal",
-    nameEn: "Portugal",
-    legalForm: "Lda.",
-    price: 549,
-    durationDe: "4–6 Werktage",
-    durationEn: "4–6 business days",
-    pendingDe: "Empresa na Hora API · RCBE Auto-Filing",
-    pendingEn: "Empresa na Hora API · RCBE auto-filing",
-    status: "available",
-  },
-  {
-    code: "CY",
-    flag: "🇨🇾",
-    nameDe: "Zypern",
-    nameEn: "Cyprus",
-    legalForm: "Ltd.",
-    price: 799,
-    durationDe: "3–5 Werktage",
-    durationEn: "3–5 business days",
-    pendingDe: "Non-Dom Pack · TIC Same-Day",
-    pendingEn: "Non-dom pack · TIC same-day",
-    status: "pending",
-  },
-  {
-    code: "FR",
-    flag: "🇫🇷",
-    nameDe: "Frankreich",
-    nameEn: "France",
-    legalForm: "SAS / SARL",
-    price: 699,
-    durationDe: "6–10 Werktage",
-    durationEn: "6–10 business days",
-    pendingDe: "Guichet Unique · e-Notaire Integration",
-    pendingEn: "Guichet Unique · e-notary integration",
-    status: "pending",
-  },
-  {
-    code: "IT",
-    flag: "🇮🇹",
-    nameDe: "Italien",
-    nameEn: "Italy",
-    legalForm: "S.r.l.",
-    price: 699,
-    durationDe: "7–12 Werktage",
-    durationEn: "7–12 business days",
-    pendingDe: "Registro Imprese API · PEC Bundle",
-    pendingEn: "Registro Imprese API · PEC bundle",
-    status: "pending",
-  },
-  {
-    code: "PL",
-    flag: "🇵🇱",
-    nameDe: "Polen",
-    nameEn: "Poland",
-    legalForm: "Sp. z o.o.",
-    price: 499,
-    durationDe: "5–8 Werktage",
-    durationEn: "5–8 business days",
-    pendingDe: "S24 Vollautomation · NIP Express",
-    pendingEn: "S24 full automation · NIP express",
-    status: "pending",
-  },
-];
-
-function formatPrice(price: number, isDe: boolean) {
-  return new Intl.NumberFormat(isDe ? "de-DE" : "en-EU", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(price);
+function getFunnelSessionKey(): string {
+  if (typeof window === "undefined") return "ssr-session";
+  let key = sessionStorage.getItem("orive_formation_sid");
+  if (!key) {
+    key = (crypto?.randomUUID ? crypto.randomUUID() : `sid-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+    sessionStorage.setItem("orive_formation_sid", key);
+  }
+  return key;
 }
 
+type CountryCode = "DE" | "AT" | "ES" | "PT" | "NL" | "CY";
+
+interface NameCheckItem {
+  id: string;
+  title: string;
+  status: "pass" | "warn" | "fail";
+  detail: string;
+}
+
+interface NameCheckResult {
+  name: string;
+  country: CountryCode;
+  status: "available" | "caution" | "blocked";
+  checks: NameCheckItem[];
+  recommendedLegalDisplay: string;
+  officialLinks: Array<{ label: string; url: string }>;
+  disclaimer: string;
+}
+
+const COUNTRY_OPTIONS: Array<{ code: CountryCode; label: string; live: boolean }> = [
+  { code: "DE", label: "Deutschland (DE) · Live", live: true },
+  { code: "AT", label: "Österreich (AT) · Bald", live: false },
+  { code: "ES", label: "Spanien (ES) · Bald", live: false },
+  { code: "PT", label: "Portugal (PT) · Bald", live: false },
+  { code: "NL", label: "Niederlande (NL) · Bald", live: false },
+  { code: "CY", label: "Zypern (CY) · Bald", live: false },
+];
+
 export default function FormationCheck() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const { language, copy } = useLanguage();
-  const isDe = language === "de";
+  const params = useSearchParams();
 
-  const initialName = searchParams.get("name") || "";
-  const highlightCountry = searchParams.get("country") || "";
+  const initialName = params.get("name") || "";
+  const initialCountry = (["DE", "AT", "ES", "PT", "NL", "CY"].includes(params.get("country") || "")
+    ? params.get("country")
+    : "DE") as CountryCode;
 
-  const [isLoading, setIsLoading] = useState(true);
-  const [queryName, setQueryName] = useState(initialName);
-  const [selectedCode, setSelectedCode] = useState(
-    highlightCountry && countryOffers.some((c) => c.code === highlightCountry)
-      ? highlightCountry
-      : "EU"
-  );
+  const [query, setQuery] = useState(initialName);
+  const [country, setCountry] = useState<CountryCode>(initialCountry);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<NameCheckResult | null>(null);
+  const [saveEmail, setSaveEmail] = useState("");
+  const [saveOptIn, setSaveOptIn] = useState(true);
+  const [savingLead, setSavingLead] = useState(false);
+  const [leadSaved, setLeadSaved] = useState(false);
 
-  useEffect(() => {
-    setQueryName(initialName);
-  }, [initialName]);
+  const runCheck = useCallback(async (nameToCheck: string, targetCountry: CountryCode) => {
+    const trimmed = nameToCheck.trim();
+    if (trimmed.length < 2) {
+      setError("Bitte gib mindestens 2 Zeichen für deine gewünschte Geschäftsbezeichnung ein.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setLeadSaved(false);
+    try {
+      const res = await fetch("/api/formation/name-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed, country: targetCountry }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Namensprüfung fehlgeschlagen.");
+        setResult(null);
+      } else {
+        setResult(data);
+        // Silent funnel tracking (Step 1: Name Check)
+        fetch("/api/formation/funnel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_key: getFunnelSessionKey(),
+            step: 1,
+            country: targetCountry,
+            proposed_name: trimmed,
+            name_check_status: data.status,
+          }),
+        }).catch(() => {});
+      }
+    } catch {
+      setError("Netzwerkfehler bei der Namensprüfung.");
+      setResult(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 2800);
-    return () => clearTimeout(timer);
-  }, [initialName]);
-
-  const selected = countryOffers.find((c) => c.code === selectedCode) ?? countryOffers[0];
-  const displayName = (initialName || queryName || copy("Ihre Gesellschaft", "Your company")).trim();
-
-  const handleRecheck = () => {
-    const params = new URLSearchParams();
-    if (queryName.trim()) params.set("name", queryName.trim());
-    params.set("tier", "professional");
-    setIsLoading(true);
-    router.push(`/formation/check?${params.toString()}`);
+  const handleSaveResultEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!result || !saveEmail.trim().includes("@")) {
+      toast.error("Bitte eine gültige E-Mail-Adresse eingeben.");
+      return;
+    }
+    setSavingLead(true);
+    try {
+      const res = await fetch("/api/formation/funnel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_key: getFunnelSessionKey(),
+          step: 1,
+          country: result.country,
+          proposed_name: result.name,
+          name_check_status: result.status,
+          email: saveEmail.trim(),
+          followup_opt_in: saveOptIn,
+          send_summary_email: true,
+        }),
+      });
+      if (!res.ok) {
+        toast.error("Konnte nicht gespeichert werden.");
+      } else {
+        setLeadSaved(true);
+        toast.success("Ergebnis wurde an deine E-Mail gesendet.");
+      }
+    } finally {
+      setSavingLead(false);
+    }
   };
 
-  const handleContinue = () => {
-    router.push(
-      `/formation/checkout?name=${encodeURIComponent(displayName)}&country=${selected.code}&tier=professional`
-    );
-  };
+  useEffect(() => {
+    if (initialName.trim().length >= 2) {
+      runCheck(initialName, initialCountry);
+    }
+  }, [initialName, initialCountry, runCheck]);
 
-  if (isLoading) {
-    return (
-      <BusinessNameLoader
-        businessName={displayName}
-        onComplete={() => setIsLoading(false)}
-      />
-    );
-  }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setError("Bitte gib mindestens 2 Zeichen ein.");
+      return;
+    }
+    router.replace(`/formation/check?name=${encodeURIComponent(trimmed)}&country=${country}`);
+    runCheck(trimmed, country);
+  };
 
   return (
-    <Layout hideFooter>
-    <div className="min-h-[calc(100dvh-4rem)] bg-[#F7F7F7] dark:bg-[#011424] text-[#01223F] dark:text-white">
-      <main className="max-w-[1120px] mx-auto px-5 sm:px-8 py-10 sm:py-14">
-        <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#017F80] dark:text-[#00CDAC]">
-          {copy("Namensprüfung · EU", "Name check · EU")}
-        </p>
-        <div className="border border-slate-200 dark:border-white/15 bg-white dark:bg-[#02182B] p-3 sm:p-4">
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <Input
-              value={queryName}
-              onChange={(e) => setQueryName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleRecheck()}
-              placeholder={copy(
-                "Firmenname erneut prüfen",
-                "Check company name again"
-              )}
-              className="h-12 bg-[#F7F7F7] dark:bg-[#011424] border-slate-200 dark:border-white/15 text-sm rounded-md"
-            />
-            <Button
-              onClick={handleRecheck}
-              className="h-12 px-5 rounded-md bg-[#01223F] hover:bg-[#017F80] dark:bg-white dark:text-[#01223F] dark:hover:bg-[#00CDAC] text-white text-sm font-semibold shrink-0"
-            >
-              {copy("Neu prüfen", "Check again")}
-            </Button>
-          </div>
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-              {copy("Empfehlungen für", "Recommendations for")}
-            </p>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-[#01223F] dark:text-white">
-              {displayName}
-            </h1>
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-xl">
-              {copy(
-                "Name freigegeben für die Registrierung. Wählen Sie die Jurisdiktion – Kosten, Dauer und Pending-Features im Überblick.",
-                "Name cleared for registration. Choose a jurisdiction — cost, duration, and pending features at a glance."
-              )}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => router.push("/formation")}
+    <Layout>
+      <div className="min-h-screen bg-[#F7F9FB] dark:bg-[#011424] py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl mx-auto space-y-6">
+          <Link
+            href="/formation"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#01223F] dark:hover:text-white"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {copy("Anderen Namen prüfen", "Check another name")}
-          </button>
-        </div>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Zurück zur Übersicht
+          </Link>
 
-        <div className="mt-10 grid lg:grid-cols-[1fr_280px] gap-8 items-start">
-          <div className="border border-slate-200 dark:border-white/15 bg-white dark:bg-[#02182B] overflow-hidden">
-            <div className="hidden md:grid grid-cols-[minmax(0,1.4fr)_6.5rem_7.5rem_minmax(0,1.2fr)_6.5rem] gap-3 px-4 py-3 border-b border-slate-200 dark:border-white/10 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-              <span>{copy("Land", "Country")}</span>
-              <span>{copy("Kosten", "Cost")}</span>
-              <span>{copy("Dauer", "Duration")}</span>
-              <span>Pending</span>
-              <span className="text-right">{copy("Aktion", "Action")}</span>
-            </div>
-
-            <ul>
-              {countryOffers.map((offer) => {
-                const active = selectedCode === offer.code;
-                const available = offer.status === "available";
-                return (
-                  <li
-                    key={offer.code}
-                    className={`border-b border-slate-200/80 dark:border-white/10 last:border-0 ${
-                      active ? "bg-[#F7F7F7] dark:bg-white/[0.04]" : ""
-                    }`}
-                  >
-                    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.4fr)_6.5rem_7.5rem_minmax(0,1.2fr)_6.5rem] gap-2 md:gap-3 items-center px-4 py-4">
-                      <div className="min-w-0 flex items-start gap-3">
-                        <span className="text-xl leading-none mt-0.5" aria-hidden>
-                          {offer.flag}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#01223F] dark:text-white truncate">
-                            {isDe ? offer.nameDe : offer.nameEn}
-                          </p>
-                          <p className="text-[12px] text-slate-500 dark:text-slate-400">
-                            {offer.legalForm}
-                          </p>
-                          <p className="md:hidden mt-2 text-[12px] text-slate-500">
-                            <span className="font-semibold text-[#01223F] dark:text-white">
-                              {formatPrice(offer.price, isDe)}
-                            </span>
-                            <span className="mx-1.5 text-slate-300">·</span>
-                            {isDe ? offer.durationDe : offer.durationEn}
-                          </p>
-                        </div>
-                      </div>
-
-                      <p className="hidden md:block text-sm font-semibold tabular-nums text-[#01223F] dark:text-white">
-                        {formatPrice(offer.price, isDe)}
-                      </p>
-
-                      <p className="hidden md:block text-[13px] text-slate-600 dark:text-slate-300">
-                        {isDe ? offer.durationDe : offer.durationEn}
-                      </p>
-
-                      <div className="min-w-0">
-                        {available ? (
-                          <p className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
-                            <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
-                            {copy("Verfügbar", "Available")}
-                          </p>
-                        ) : (
-                          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-400">
-                            Pending
-                          </p>
-                        )}
-                        <p className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-2">
-                          {isDe ? offer.pendingDe : offer.pendingEn}
-                        </p>
-                      </div>
-
-                      <div className="md:justify-self-end">
-                        <Button
-                          type="button"
-                          disabled={!available}
-                          onClick={() => setSelectedCode(offer.code)}
-                          variant={active ? "default" : "outline"}
-                          className={`h-9 px-3 text-xs font-semibold rounded-md w-full md:w-auto ${
-                            active
-                              ? "bg-[#01223F] hover:bg-[#017F80] dark:bg-white dark:text-[#01223F] dark:hover:bg-[#00CDAC] text-white"
-                              : "border-slate-200 dark:border-white/15"
-                          } disabled:opacity-40`}
-                        >
-                          {available
-                            ? active
-                              ? copy("Gewählt", "Selected")
-                              : copy("Auswählen", "Select")
-                            : copy("Bald", "Soon")}
-                        </Button>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+          <div>
+            <Badge variant="outline" className="mb-3 border-[#017F80]/30 text-[#017F80] dark:text-[#00CDAC]">
+              Schritt 01 · Namens- & Zulässigkeitscheck
+            </Badge>
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#01223F] dark:text-white">
+              Geschäftsbezeichnung vorab prüfen
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+              Wir prüfen in Echtzeit auf unzulässige Rechtsformzusätze, geschützte Heil-/Berufsbezeichnungen sowie
+              Kollisionen in unserem europäischen Facilitator-Verzeichnis.
+            </p>
           </div>
 
-          <aside className="border border-slate-200 dark:border-white/15 bg-white dark:bg-[#02182B] p-5 sticky top-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-              {copy("Ihre Auswahl", "Your selection")}
-            </p>
-            <div className="mt-4 flex items-center gap-3">
-              <span className="text-2xl">{selected.flag}</span>
-              <div>
-                <p className="text-sm font-semibold text-[#01223F] dark:text-white">
-                  {isDe ? selected.nameDe : selected.nameEn}
+          {/* Live Check Input */}
+          <Card>
+            <CardContent className="p-5">
+              <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
+                <div className="flex-1">
+                  <Input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="z. B. Somatic Breathwork Studio"
+                    className="h-11"
+                    aria-label="Gewünschte Geschäftsbezeichnung"
+                  />
+                </div>
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value as CountryCode)}
+                  className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+                  aria-label="Wohnsitzland"
+                >
+                  {COUNTRY_OPTIONS.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="h-11 px-5 bg-[#01223F] hover:bg-[#017F80] text-white"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Prüfe...
+                    </>
+                  ) : (
+                    <>
+                      <Search className="w-4 h-4 mr-2" />
+                      Prüfen
+                    </>
+                  )}
+                </Button>
+              </form>
+              {error && <p className="mt-2.5 text-xs text-red-600 dark:text-red-400">{error}</p>}
+            </CardContent>
+          </Card>
+
+          {/* Result Card */}
+          {result && (
+            <Card className="overflow-hidden">
+              <CardHeader
+                className={`border-b ${
+                  result.status === "available"
+                    ? "bg-emerald-50/70 dark:bg-emerald-950/20"
+                    : result.status === "caution"
+                      ? "bg-amber-50/70 dark:bg-amber-950/20"
+                      : "bg-red-50/70 dark:bg-red-950/20"
+                }`}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    {result.status === "available" && (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    )}
+                    {result.status === "caution" && (
+                      <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                    )}
+                    {result.status === "blocked" && (
+                      <XCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <CardTitle className="text-lg">
+                        {result.status === "available" && `„${result.name}“ — Vorprüfung bestanden`}
+                        {result.status === "caution" && `„${result.name}“ — Mit Hinweisen prüfen`}
+                        {result.status === "blocked" && `„${result.name}“ — In dieser Form nicht zulässig`}
+                      </CardTitle>
+                      <CardDescription className="text-xs mt-1">
+                        Geprüft für Einzelunternehmen ({result.country}) · Echtzeit-Ergebnis
+                      </CardDescription>
+                    </div>
+                  </div>
+                  <Badge
+                    variant={
+                      result.status === "available"
+                        ? "default"
+                        : result.status === "caution"
+                          ? "secondary"
+                          : "destructive"
+                    }
+                  >
+                    {result.status === "available"
+                      ? "Bereit für Intake"
+                      : result.status === "caution"
+                        ? "Hinweise beachten"
+                        : "Bitte anpassen"}
+                  </Badge>
+                </div>
+              </CardHeader>
+
+              <CardContent className="p-6 space-y-6">
+                {/* Individual Checks */}
+                <div className="space-y-3">
+                  {result.checks.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-3.5 rounded-lg border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#02182B] flex items-start gap-3"
+                    >
+                      {item.status === "pass" && (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      )}
+                      {item.status === "warn" && (
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      )}
+                      {item.status === "fail" && <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />}
+                      <div className="text-sm">
+                        <p className="font-medium text-[#01223F] dark:text-white">{item.title}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                          {item.detail}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Legal Display Preview */}
+                {result.status !== "blocked" && (
+                  <div className="p-4 rounded-lg border border-[#017F80]/30 bg-[#017F80]/5">
+                    <p className="text-[11px] uppercase tracking-wider font-semibold text-[#017F80] dark:text-[#00CDAC]">
+                      Rechtssichere Schreibweise im Impressum & auf Rechnungen
+                    </p>
+                    <p className="mt-1 font-medium text-sm text-[#01223F] dark:text-white">
+                      {result.recommendedLegalDisplay}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                      Bei einem Einzelunternehmen muss im Geschäftsverkehr immer dein bürgerlicher Vor- und Nachname
+                      erkennbar sein; deine Geschäftsbezeichnung ergänzt diesen.
+                    </p>
+                  </div>
+                )}
+
+                {/* Official Counter-Check Links */}
+                <div>
+                  <p className="text-xs font-semibold text-[#01223F] dark:text-white mb-2">
+                    Amtliche Marken- & Register-Gegenprüfung (empfohlen):
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {result.officialLinks.map((lnk) => (
+                      <a
+                        key={lnk.label}
+                        href={lnk.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-white/10 text-xs hover:border-[#017F80] transition"
+                      >
+                        {lnk.label}
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Soft-Save Result via Email (Value First, DSGVO/UWG Opt-In) */}
+                {result.status !== "blocked" && (
+                  <div className="p-4 rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-[#02182B] space-y-2.5">
+                    {leadSaved ? (
+                      <div className="flex items-center gap-2 text-xs font-medium text-[#017F80] dark:text-[#00CDAC]">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>Prüfergebnis &amp; Direktlink wurden an {saveEmail} gesendet.</span>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleSaveResultEmail} className="space-y-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <Input
+                            type="email"
+                            value={saveEmail}
+                            onChange={(e) => setSaveEmail(e.target.value)}
+                            placeholder="Ergebnis & Weiterführungs-Link per E-Mail erhalten (optional)"
+                            className="h-9 text-xs bg-white dark:bg-[#011424]"
+                          />
+                          <Button type="submit" size="sm" variant="outline" disabled={savingLead} className="h-9 shrink-0 text-xs">
+                            <Mail className="w-3.5 h-3.5 mr-1.5" />
+                            {savingLead ? "Sende…" : "Ergebnis sichern"}
+                          </Button>
+                        </div>
+                        <label className="flex items-center gap-2 text-[11px] text-slate-500 cursor-pointer">
+                          <Checkbox checked={saveOptIn} onCheckedChange={(v) => setSaveOptIn(Boolean(v))} />
+                          <span>Einmalig erinnern, falls ich später weitermache (jederzeit widerrufbar)</span>
+                        </label>
+                      </form>
+                    )}
+                  </div>
+                )}
+
+                {/* Disclaimer */}
+                <p className="text-[11px] text-slate-500 flex items-start gap-2">
+                  <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{result.disclaimer}</span>
                 </p>
-                <p className="text-[12px] text-slate-500">{selected.legalForm}</p>
-              </div>
-            </div>
 
-            <dl className="mt-5 space-y-3 text-sm border-t border-slate-200 dark:border-white/10 pt-4">
-              <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">{copy("Kosten", "Cost")}</dt>
-                <dd className="font-semibold tabular-nums">{formatPrice(selected.price, isDe)}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">{copy("Dauer", "Duration")}</dt>
-                <dd className="font-medium text-right">
-                  {isDe ? selected.durationDe : selected.durationEn}
-                </dd>
-              </div>
-              <div className="pt-1">
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Pending
-                </dt>
-                <dd className="mt-1.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                  {isDe ? selected.pendingDe : selected.pendingEn}
-                </dd>
-              </div>
-            </dl>
-
-            <Button
-              onClick={handleContinue}
-              disabled={selected.status !== "available"}
-              className="mt-6 w-full h-11 rounded-md bg-[#01223F] hover:bg-[#017F80] dark:bg-white dark:text-[#01223F] dark:hover:bg-[#00CDAC] text-white text-sm font-semibold disabled:opacity-40"
-            >
-              {copy("Weiter zur Gründung", "Continue to formation")}
-              <ArrowRight className="ml-2 w-4 h-4" />
-            </Button>
-          </aside>
+                {/* Next Step CTA */}
+                <div className="pt-4 border-t border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#017F80]" />
+                    <span>Nächster Schritt: Strukturierter Intake & Stripe Checkout</span>
+                  </div>
+                  {result.status !== "blocked" ? (
+                    <Button asChild className="bg-[#01223F] hover:bg-[#017F80] text-white">
+                      <Link
+                        href={`/formation/checkout?country=${result.country}&tier=professional&name=${encodeURIComponent(result.name)}`}
+                      >
+                        Mit diesem Namen fortfahren
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="outline" onClick={() => setQuery("")}>
+                      Anderen Namen prüfen
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
-      </main>
-    </div>
+      </div>
     </Layout>
   );
 }

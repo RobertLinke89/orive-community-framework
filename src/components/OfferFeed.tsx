@@ -49,7 +49,7 @@ export type OfferFeedState = {
   sentinelRef: React.RefObject<HTMLDivElement>; retry: () => void; de: boolean;
 };
 
-export function useOfferFeed({ enabled, de, categoryId }: { enabled: boolean; de: boolean; categoryId: string }): OfferFeedState {
+export function useOfferFeed({ enabled, de, categoryId, city = "" }: { enabled: boolean; de: boolean; categoryId: string; city?: string }): OfferFeedState {
   const cats = directoryCatsFor(categoryId) || [];
   const catKey = cats.join(",");
   const lang = de ? "de" : "en";
@@ -72,7 +72,7 @@ export function useOfferFeed({ enabled, de, categoryId }: { enabled: boolean; de
   useEffect(() => {
     gen.current += 1; busy.current = false;
     seen.current = new Set(); setItems([]); setFailedKeys(new Set()); setNext(0); setFailed(false); setLoading(false);
-  }, [catKey, lang, seed]);
+  }, [catKey, lang, seed, city]);
 
   const load = useCallback(async () => {
     if (!enabled || !seed || busy.current || next == null) return;
@@ -81,6 +81,7 @@ export function useOfferFeed({ enabled, de, categoryId }: { enabled: boolean; de
     try {
       const qs = new URLSearchParams({ seed: String(seed), offset: String(next), per: String(PER), lang });
       if (catKey) qs.set("cat", catKey);
+      if (city) qs.set("city", city);
       const r = await fetch(`/api/offerings/feed?${qs}`);
       if (!r.ok) throw new Error(String(r.status));
       const j = (await r.json()) as FeedPage;
@@ -94,7 +95,7 @@ export function useOfferFeed({ enabled, de, categoryId }: { enabled: boolean; de
     } finally {
       if (g === gen.current) { busy.current = false; setLoading(false); }
     }
-  }, [enabled, seed, next, lang, catKey]);
+  }, [enabled, seed, next, lang, catKey, city]);
 
   // first page right away, then whenever the sentinel comes near the viewport (well ahead, images need time)
   useEffect(() => { if (enabled && seed && next === 0 && !items.length && !failed) void load(); }, [enabled, seed, next, items.length, failed, load]);

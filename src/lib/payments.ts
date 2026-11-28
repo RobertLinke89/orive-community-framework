@@ -1,4 +1,4 @@
-export const CONCIERGE_FEE_CENTS = 100;
+export const CONCIERGE_FEE_CENTS = 249;
 export const CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export function sessionEndsAt(startAt: string, durationMin?: number | null) {

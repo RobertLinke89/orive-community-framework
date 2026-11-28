@@ -1,851 +1,926 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Layout } from "@/components/Layout";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { 
-  ShieldCheck, 
-  Lock, 
-  CreditCard, 
-  CheckCircle2, 
-  Building2, 
-  Globe2, 
-  FileText, 
-  Clock, 
-  ArrowRight, 
+import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  ShieldCheck,
+  Lock,
+  ArrowRight,
+  CheckCircle2,
+  AlertTriangle,
+  Loader2,
+  MessageSquare,
+  FileText,
+  Search,
+  XCircle,
+  Pencil,
   HelpCircle,
-  Sparkles,
-  Zap,
-  Check
+  Globe2,
+  User,
+  Briefcase,
+  UserCheck,
+  FileCheck2,
 } from "lucide-react";
 import { toast } from "sonner";
 
-interface PackageTier {
-  id: string;
-  name: string;
-  tagline: string;
-  price: number;
-  highlight?: boolean;
-  features: string[];
+function getFunnelSessionKey(): string {
+  if (typeof window === "undefined") return "ssr-session";
+  let key = sessionStorage.getItem("orive_formation_sid");
+  if (!key) {
+    key = crypto?.randomUUID ? crypto.randomUUID() : `sid-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    sessionStorage.setItem("orive_formation_sid", key);
+  }
+  return key;
 }
 
-const TIERS: PackageTier[] = [
+function trackFunnelStep(payload: Record<string, unknown>) {
+  fetch("/api/formation/funnel", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_key: getFunnelSessionKey(), ...payload }),
+  }).catch(() => {});
+}
+
+type CountryCode = "DE" | "AT" | "ES" | "PT" | "NL" | "CY";
+type TierCode = "basic" | "professional" | "premium";
+type ViewMode = "chat" | "form";
+
+interface NameCheckItem {
+  id: string;
+  title: string;
+  status: "pass" | "warn" | "fail";
+  detail: string;
+}
+
+interface NameCheckResult {
+  name: string;
+  country: CountryCode;
+  status: "available" | "caution" | "blocked";
+  checks: NameCheckItem[];
+  recommendedLegalDisplay: string;
+}
+
+const COUNTRIES: Array<{ code: CountryCode; flag: string; name: string; live: boolean }> = [
+  { code: "DE", flag: "🇩🇪", name: "Deutschland", live: true },
+  { code: "AT", flag: "🇦🇹", name: "Österreich", live: false },
+  { code: "ES", flag: "🇪🇸", name: "Spanien", live: false },
+  { code: "PT", flag: "🇵🇹", name: "Portugal", live: false },
+  { code: "NL", flag: "🇳🇱", name: "Niederlande", live: false },
+  { code: "CY", flag: "🇨🇾", name: "Zypern", live: false },
+];
+
+const TIERS: Array<{ id: TierCode; name: string; priceEur: number; badge?: string; tip: string; features: string[] }> = [
   {
     id: "basic",
-    name: "EU Inc. Basic",
-    tagline: "Essential online incorporation",
-    price: 299,
-    features: [
-      "Standard Digital Articles of Association",
-      "BRIS Commercial Registry Filing",
-      "Digital Name Availability Clearance",
-      "Standard 5-7 business days processing"
-    ]
+    name: "Starter",
+    priceEur: 0,
+    badge: "Kostenlos",
+    tip: "Dauerhaft 0 € — sofortige Erstellung deines DE-Gründungspakets ohne Login-Hürde.",
+    features: ["Live-Namenscheck & Intake", "DE-Gründungspaket (PDF)", "ELSTER & Gewerbeamt-Guide", "ORIVE Facilitator-Profil"],
   },
   {
     id: "professional",
-    name: "EU Inc. Scale",
-    tagline: "Most popular for innovative startups",
-    price: 599,
-    highlight: true,
-    features: [
-      "Everything in Basic",
-      "EU Company Certificate (EUCC / Dir. 2025/25)",
-      "eIDAS 2.0 Video-Ident Priority Queue",
-      "Digital Share Capital Escrow Support",
-      "Digital EU Power of Attorney (EU PoA)",
-      "Expedited 48-Hour Processing"
-    ]
+    name: "Professional",
+    priceEur: 79,
+    badge: "Beliebt",
+    tip: "Bearbeitungszeit ca. 1–2 Werktage inkl. menschlicher HITL-Prüfung.",
+    features: ["Alles aus Starter", "IDnow Identifizierung (KYC)", "Menschliche Prüfung (HITL)", "WZ-Code & § 18/§ 14 Check"],
   },
   {
     id: "premium",
-    name: "EU Inc. Growth",
-    tagline: "Complete cross-border corporate setup",
-    price: 999,
-    features: [
-      "Everything in Scale",
-      "12 Months Registered European Seat & Mailroom",
-      "EU VAT (OSS / One-Stop-Shop) Registration",
-      "SEPA Corporate Bank Account Setup Assistance",
-      "Dedicated Corporate Law Specialist Support",
-      "24-Hour Express BRIS Track"
-    ]
-  }
+    name: "Concierge",
+    priceEur: 199,
+    tip: "Priorisierte Bearbeitung (24–48 Std.).",
+    features: ["Alles aus Professional", "Prioritäts-Review (24–48h)", "Begleitung bis Steuernummer", "Steuerberater-Übergabepaket"],
+  },
 ];
 
-interface AddOnOption {
-  id: string;
-  title: string;
-  description: string;
-  price: number;
-  badge?: string;
-}
-
-const ADD_ONS: AddOnOption[] = [
-  {
-    id: "eucc",
-    title: "EU Company Certificate (EUCC)",
-    description: "Multilingual digital proof of legal status across all 27 EU member states (Directive (EU) 2025/25).",
-    price: 149,
-    badge: "EU Standard"
-  },
-  {
-    id: "poa",
-    title: "Digital EU Power of Attorney",
-    description: "Harmonized digital authorization for seamless cross-border filings and branch registrations.",
-    price: 99
-  },
-  {
-    id: "express_bris",
-    title: "24h Express BRIS Processing",
-    description: "Priority expedited submission to the commercial court registry for same-week corporate activation.",
-    price: 199,
-    badge: "Fast Track"
-  },
-  {
-    id: "seat_address",
-    title: "Registered EU Business Address (1 Year)",
-    description: "Compliant commercial seat in the EU including digital mail scanning and forwarding.",
-    price: 360
-  },
-  {
-    id: "vat_oss",
-    title: "EU VAT & OSS Tax Registration",
-    description: "Filing for European VAT Identification Number (USt-IdNr.) and One-Stop-Shop OSS regime.",
-    price: 249
-  }
+const ACTIVITY_TEMPLATES = [
+  { label: "Breathwork & Meditation", text: "Durchführung von Breathwork- und Meditations-Workshops sowie 1:1 Begleitung für Privatpersonen und Gruppen." },
+  { label: "Coaching & Retreats", text: "Ganzheitliches Coaching, Achtsamkeits-Sessions und Wochenend-Retreats (online und vor Ort)." },
+  { label: "Yoga & Somatik", text: "Somatische Körperarbeit, Yoga-Unterricht und Kurse zur Stressprävention." },
 ];
+
+const STEP_META = [
+  { num: 1, label: "Name", icon: Search },
+  { num: 2, label: "Land & Paket", icon: Globe2 },
+  { num: 3, label: "Person", icon: User },
+  { num: 4, label: "Tätigkeit", icon: Briefcase },
+  { num: 5, label: "Abschluss", icon: Lock },
+] as const;
 
 export default function FormationCheckout() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
 
-  // URL parameters or sensible defaults
-  const initialName = searchParams.get("name") || "AlphaFlow Technologies";
-  const initialCountry = searchParams.get("country") || "eu";
-  const initialTier = searchParams.get("tier") || "professional";
+  const initialTier = (["basic", "professional", "premium"].includes(params.get("tier") || "")
+    ? params.get("tier")
+    : "basic") as TierCode;
+  const initialName = params.get("name") || "";
 
-  const [selectedTierId, setSelectedTierId] = useState<string>(
-    TIERS.some(t => t.id === initialTier) ? initialTier : "professional"
-  );
-  const [selectedAddons, setSelectedAddons] = useState<Record<string, boolean>>({
-    eucc: true,
-    poa: selectedTierId === "premium",
-    express_bris: false,
-    seat_address: false,
-    vat_oss: false
+  const [viewMode, setViewMode] = useState<ViewMode>("chat");
+  const [activeStep, setActiveStep] = useState<number>(1);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  const [country, setCountry] = useState<CountryCode>("DE");
+  const [tier, setTier] = useState<TierCode>(initialTier);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [nameChecking, setNameChecking] = useState(false);
+  const [nameResult, setNameResult] = useState<NameCheckResult | null>(null);
+  const [nameSkipped, setNameSkipped] = useState(false);
+  const [followupOptIn, setFollowupOptIn] = useState(true);
+
+  const [form, setForm] = useState({
+    legal_first_name: "",
+    legal_last_name: "",
+    birth_date: "",
+    nationality: "Deutsch",
+    email: "",
+    phone: "",
+    street_address: "",
+    postal_code: "",
+    city: "",
+    trade_name: initialName,
+    activity_description: "",
+    planned_start_date: new Date().toISOString().slice(0, 10),
+    estimated_annual_revenue_eur: "22000",
+    kleinunternehmer_opt_in: true,
+    is_side_business: false,
+    tax_id: "",
+    municipality: "",
+    accept_agb: false,
+    accept_privacy: false,
+    accept_no_tax_advice: false,
   });
 
-  // Customer / Company Form State
-  const [companyName, setCompanyName] = useState(initialName);
-  const [jurisdiction, setJurisdiction] = useState(initialCountry);
-  const [founderName, setFounderName] = useState("");
-  const [founderEmail, setFounderEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [street, setStreet] = useState("");
-  const [city, setCity] = useState("");
-  const [postalCode, setPostalCode] = useState("");
-  const [countryCode, setCountryCode] = useState("DE");
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      const s = data.session;
+      setSessionToken(s?.access_token ?? null);
+      if (s?.user?.email) {
+        setForm((prev) => ({ ...prev, email: prev.email || s.user.email || "" }));
+      }
+      setAuthChecked(true);
+    });
+  }, []);
 
-  // VAT Reverse-Charge State
-  const [isB2B, setIsB2B] = useState(true);
-  const [vatNumber, setVatNumber] = useState("");
-  const [vatValidated, setVatValidated] = useState(false);
-
-  // Payment method selection
-  const [paymentMethod, setPaymentMethod] = useState<"card" | "sepa" | "apple_google">("card");
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCvc, setCardCvc] = useState("");
-  const [iban, setIban] = useState("");
-
-  // Checkboxes
-  const [agreeTerms, setAgreeTerms] = useState(false);
-  const [confirmUBO, setConfirmUBO] = useState(false);
-
-  // Processing state
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  // Calculations
-  const selectedTier = TIERS.find(t => t.id === selectedTierId) || TIERS[1];
-  
-  const addOnsTotal = useMemo(() => {
-    return ADD_ONS.reduce((sum, item) => {
-      return selectedAddons[item.id] ? sum + item.price : sum;
-    }, 0);
-  }, [selectedAddons]);
-
-  const subtotal = selectedTier.price + addOnsTotal;
-
-  // If valid EU B2B VAT number is provided (and not domestic), apply 0% Reverse-Charge VAT
-  const isReverseCharge = isB2B && vatNumber.trim().length >= 8;
-  const taxRate = isReverseCharge ? 0.0 : 0.19;
-  const taxAmount = Math.round(subtotal * taxRate);
-  const totalAmount = subtotal + taxAmount;
-
-  const toggleAddon = (id: string) => {
-    setSelectedAddons(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
-  };
-
-  const handleVatCheck = () => {
-    if (vatNumber.trim().length >= 8) {
-      setVatValidated(true);
-      toast.success("EU VAT ID verified via VIES: 0% EU Reverse-Charge applied!");
-    } else {
-      toast.error("Please enter a valid EU VAT number (e.g., DE123456789).");
-    }
-  };
-
-  const handleSubmitPayment = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!founderName.trim() || !founderEmail.trim()) {
-      toast.error("Please provide the founder name and email for eIDAS verification.");
+  const runLiveNameCheck = useCallback(async (nameVal: string, targetCountry: CountryCode) => {
+    const trimmed = nameVal.trim();
+    if (trimmed.length < 2) {
+      toast.error("Mindestens 2 Zeichen eingeben.");
       return;
     }
-
-    if (!agreeTerms || !confirmUBO) {
-      toast.error("Please confirm the regulatory terms and UBO declaration.");
-      return;
-    }
-
-    if (paymentMethod === "card" && cardNumber.replace(/\s/g, "").length < 15) {
-      toast.error("Please enter a valid credit card number.");
-      return;
-    }
-
-    if (paymentMethod === "sepa" && iban.replace(/\s/g, "").length < 15) {
-      toast.error("Please enter a valid SEPA IBAN.");
-      return;
-    }
-
-    setIsProcessing(true);
-
+    setNameChecking(true);
+    setNameSkipped(false);
     try {
-      const response = await fetch("/api/create-stripe-checkout", {
+      const res = await fetch("/api/formation/name-check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed, country: targetCountry }),
+      });
+      const data = await res.json();
+      if (!res.ok) toast.error(data.error || "Namensprüfung fehlgeschlagen.");
+      else {
+        setNameResult(data);
+        trackFunnelStep({ step: 1, country: targetCountry, proposed_name: trimmed, name_check_status: data.status });
+      }
+    } catch {
+      toast.error("Netzwerkfehler.");
+    } finally {
+      setNameChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (initialName.trim().length >= 2) {
+      runLiveNameCheck(initialName, "DE");
+    }
+  }, [initialName, runLiveNameCheck]);
+
+  const selectedTier = TIERS.find((t) => t.id === tier) || TIERS[1];
+  const selectedCountry = COUNTRIES.find((c) => c.code === country) || COUNTRIES[0];
+
+  const step1Complete = nameSkipped || Boolean(nameResult && nameResult.status !== "blocked");
+  const step2Complete = selectedCountry.live;
+  const step3Complete = Boolean(
+    form.legal_first_name.trim() &&
+      form.legal_last_name.trim() &&
+      form.birth_date &&
+      form.nationality.trim() &&
+      form.email.trim() &&
+      form.street_address.trim() &&
+      form.postal_code.trim() &&
+      form.city.trim()
+  );
+  const step4Complete = form.activity_description.trim().length >= 15 && Boolean(form.planned_start_date);
+  const step5Complete = form.accept_agb && form.accept_privacy && form.accept_no_tax_advice;
+
+  const stepDoneMap: Record<number, boolean> = {
+    1: step1Complete,
+    2: step2Complete,
+    3: step3Complete,
+    4: step4Complete,
+    5: step5Complete,
+  };
+  const completedCount = Object.values(stepDoneMap).filter(Boolean).length;
+
+  useEffect(() => {
+    if (activeStep >= 2) {
+      trackFunnelStep({
+        step: activeStep,
+        country,
+        tier,
+        proposed_name: form.trade_name || undefined,
+        email: form.email && form.email.includes("@") ? form.email : undefined,
+        first_name: form.legal_first_name || undefined,
+        followup_opt_in: form.email && form.email.includes("@") ? followupOptIn : undefined,
+      });
+    }
+  }, [activeStep, country, tier, followupOptIn]);
+
+  const startStripeCheckout = async () => {
+    if (!selectedCountry.live) {
+      toast.error("Aktuell ist Deutschland (DE) als Live-Flow verfügbar.");
+      return;
+    }
+    if (!step3Complete) {
+      toast.error("Bitte Person & Anschrift vervollständigen.");
+      setActiveStep(3);
+      return;
+    }
+    if (!step4Complete) {
+      toast.error("Bitte Tätigkeit beschreiben (mind. 15 Zeichen).");
+      setActiveStep(4);
+      return;
+    }
+    if (!step5Complete) {
+      toast.error("Bitte rechtliche Hinweise bestätigen.");
+      setActiveStep(5);
+      return;
+    }
+
+    setSubmitting(true);
+    trackFunnelStep({
+      step: 6,
+      country,
+      tier,
+      proposed_name: form.trade_name || undefined,
+      email: form.email || undefined,
+      first_name: form.legal_first_name || undefined,
+      followup_opt_in: followupOptIn,
+    });
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+
+      const res = await fetch("/api/formation/checkout", {
+        method: "POST",
+        headers,
         body: JSON.stringify({
-          companyName,
-          tier: selectedTierId,
-          amount: totalAmount,
-          founderEmail,
-          founderName,
-          country: jurisdiction,
-          isReverseCharge,
-          vatNumber,
-          addons: selectedAddons,
+          country,
+          tier,
+          ...form,
+          estimated_annual_revenue_eur: Number(form.estimated_annual_revenue_eur || 0),
         }),
       });
-
-      const data = await response.json();
-
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Abschluss fehlgeschlagen.");
+        setSubmitting(false);
+        return;
+      }
+      if (data.freeStarter && data.redirectUrl) {
+        toast.success("Kostenloser Gründungsfall angelegt! Magic-Link wurde per E-Mail gesendet.");
+        router.push(data.redirectUrl);
+        return;
+      }
       if (data.url) {
         window.location.href = data.url;
         return;
       }
-
-      const trackingId = data.trackingId || "EU-" + Math.floor(100000 + Math.random() * 900000);
-      toast.success("Payment confirmed via Stripe Gateway! Starting digital company formation...");
-
-      router.push(
-        `/formation/confirmation?id=${trackingId}&name=${encodeURIComponent(companyName)}&tier=${selectedTierId}&amount=${totalAmount}`
-      );
+      setSubmitting(false);
     } catch (err: any) {
-      toast.error(err?.message || "Payment failed. Please check your details.");
-      setIsProcessing(false);
+      toast.error(err?.message || "Netzwerkfehler.");
+      setSubmitting(false);
     }
   };
 
+  const StepPrompt = ({ title, tip }: { title: string; tip: string }) => (
+    <div className="flex items-center justify-between gap-2 mb-4">
+      <div className="flex items-center gap-2.5">
+        <div className="w-7 h-7 rounded-lg bg-[#01223F] text-[#00CDAC] flex items-center justify-center shrink-0">
+          <ShieldCheck className="w-3.5 h-3.5" />
+        </div>
+        <h2 className="text-sm font-semibold text-[#01223F] dark:text-white">{title}</h2>
+      </div>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button type="button" className="text-slate-400 hover:text-[#017F80]">
+            <HelpCircle className="w-4 h-4" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs text-xs">{tip}</TooltipContent>
+      </Tooltip>
+    </div>
+  );
+
+  const CollapsedStep = ({ num, title, summary, onEdit }: { num: string; title: string; summary: string; onEdit: () => void }) => (
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-slate-200/70 dark:border-white/10 bg-white dark:bg-[#011424]">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <CheckCircle2 className="w-4 h-4 text-[#017F80] dark:text-[#00CDAC] shrink-0" />
+        <span className="text-[11px] font-mono text-slate-400 shrink-0">{num}</span>
+        <span className="text-xs text-slate-500 shrink-0">{title}:</span>
+        <span className="text-xs font-medium text-[#01223F] dark:text-white truncate">{summary}</span>
+      </div>
+      <button type="button" onClick={onEdit} className="text-slate-400 hover:text-[#01223F] dark:hover:text-white p-1" aria-label="Ändern">
+        <Pencil className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+
   return (
     <Layout>
-      <div className="min-h-screen bg-slate-50/60 dark:bg-[#071322] py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          
-          {/* Header */}
-          <div className="mb-10 text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-highlight/10 text-highlight text-xs font-semibold mb-4 border border-highlight/20">
-              <ShieldCheck className="w-4 h-4 text-highlight" />
-              <span>EU Directive (EU) 2019/1151 & Directive (EU) 2025/25 Digital Guarantee</span>
+      <div className="min-h-screen bg-[#F7F9FB] dark:bg-[#071322] py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* Minimalist Top Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#01223F] dark:text-white">
+                Einzelunternehmen gründen
+              </h1>
+              <Badge variant="outline" className="text-[11px] border-[#017F80]/30 text-[#017F80] dark:text-[#00CDAC]">
+                DE Live
+              </Badge>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-              Digital Company Formation <span className="text-highlight">Checkout</span>
-            </h1>
-            <p className="mt-3 text-muted-foreground text-base sm:text-lg">
-              Secure official registration for <strong className="text-foreground">{companyName}</strong> with Stripe. 100% paperless, fully compliant across all 27 EU member states.
-            </p>
+
+            <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#011424] p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("chat")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition ${
+                  viewMode === "chat" ? "bg-[#01223F] text-white" : "text-slate-500 hover:text-[#01223F]"
+                }`}
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                Assistent
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("form")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition ${
+                  viewMode === "form" ? "bg-[#01223F] text-white" : "text-slate-500 hover:text-[#01223F]"
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                Formular
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            {/* Left Column: Form & Options */}
-            <div className="lg:col-span-7 space-y-8">
-              
-              {/* Step 1: Formation Tier Selection */}
-              <Card className="border border-border/80 shadow-sm bg-card">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-xl font-bold flex items-center gap-2">
-                        <Building2 className="w-5 h-5 text-highlight" />
-                        1. Select Formation Package
-                      </CardTitle>
-                      <CardDescription>
-                        Choose your level of digital service and acceleration
-                      </CardDescription>
-                    </div>
-                    <Badge variant="outline" className="border-highlight/40 text-highlight text-xs font-semibold">
-                      🇪🇺 EU Inc. 28th Regime
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-0">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {TIERS.map((tier) => {
-                      const isSelected = selectedTierId === tier.id;
-                      return (
-                        <div
-                          key={tier.id}
-                          onClick={() => setSelectedTierId(tier.id)}
-                          className={`cursor-pointer rounded-xl p-4 border transition-all relative flex flex-col justify-between ${
-                            isSelected
-                              ? "border-highlight bg-highlight/[0.04] shadow-md ring-1 ring-highlight"
-                              : "border-border/70 hover:border-highlight/40 bg-card hover:bg-muted/30"
-                          }`}
-                        >
-                          {tier.highlight && (
-                            <span className="absolute -top-2.5 right-3 bg-highlight text-highlight-foreground text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
-                              MOST POPULAR
-                            </span>
-                          )}
-                          <div>
-                            <p className="font-bold text-base text-foreground">{tier.name}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{tier.tagline}</p>
-                            <div className="mt-3 text-2xl font-extrabold text-foreground">
-                              €{tier.price}
-                              <span className="text-xs text-muted-foreground font-normal ml-1">net</span>
-                            </div>
-                          </div>
-                          <ul className="mt-4 space-y-1.5 text-[11px] text-muted-foreground">
-                            {tier.features.slice(0, 3).map((feat, i) => (
-                              <li key={i} className="flex items-center gap-1.5">
-                                <Check className="w-3.5 h-3.5 text-highlight flex-shrink-0" />
-                                <span>{feat}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
+          {/* Compact Icon Stepper */}
+          {viewMode === "chat" && (
+            <div className="grid grid-cols-5 gap-2">
+              {STEP_META.map((s) => {
+                const Icon = s.icon;
+                const isActive = activeStep === s.num;
+                const isDone = stepDoneMap[s.num] && activeStep > s.num;
+                return (
+                  <button
+                    key={s.num}
+                    type="button"
+                    onClick={() => setActiveStep(s.num)}
+                    className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition ${
+                      isActive
+                        ? "border-[#017F80] bg-white dark:bg-[#011424] text-[#01223F] dark:text-white shadow-sm"
+                        : isDone
+                          ? "border-[#017F80]/30 bg-[#017F80]/5 text-[#017F80] dark:text-[#00CDAC]"
+                          : "border-slate-200/70 dark:border-white/10 bg-white/60 dark:bg-[#011424]/50 text-slate-400"
+                    }`}
+                  >
+                    {isDone ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <Icon className="w-3.5 h-3.5 shrink-0" />}
+                    <span className="hidden sm:inline truncate">{s.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-              {/* Step 2: Legal Add-Ons */}
-              <Card className="border border-border/80 shadow-sm bg-card">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-xl font-bold flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-highlight" />
-                    2. European Compliance Add-Ons
-                  </CardTitle>
-                  <CardDescription>
-                    Official certifications and cross-border digital legal tools
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3 pt-0">
-                  {ADD_ONS.map((addon) => {
-                    const isChecked = !!selectedAddons[addon.id];
-                    return (
-                      <div
-                        key={addon.id}
-                        onClick={() => toggleAddon(addon.id)}
-                        className={`cursor-pointer flex items-start justify-between p-3.5 rounded-lg border transition-colors ${
-                          isChecked
-                            ? "border-highlight/60 bg-highlight/[0.03]"
-                            : "border-border/60 hover:bg-muted/30"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <Checkbox
-                            checked={isChecked}
-                            onCheckedChange={() => toggleAddon(addon.id)}
-                            className="mt-1 data-[state=checked]:bg-highlight data-[state=checked]:border-highlight"
-                          />
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-sm text-foreground">{addon.title}</span>
-                              {addon.badge && (
-                                <Badge className="text-[9px] bg-highlight/15 text-highlight border-none px-1.5 py-0">
-                                  {addon.badge}
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                              {addon.description}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right flex-shrink-0 font-bold text-sm text-foreground pl-3">
-                          +€{addon.price}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </CardContent>
-              </Card>
+          {/* Guest Checkout enabled — no blocking login wall */}
 
-              {/* Step 3: Company & Founder Details */}
-              <Card className="border border-border/80 shadow-sm bg-card">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-xl font-bold flex items-center gap-2">
-                    <Globe2 className="w-5 h-5 text-highlight" />
-                    3. Entity & Founder Information
-                  </CardTitle>
-                  <CardDescription>
-                    Used for eIDAS 2.0 digital verification and official BRIS register filing
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-0">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="companyName" className="text-xs font-semibold">
-                        Registered Company Name
-                      </Label>
-                      <Input
-                        id="companyName"
-                        value={companyName}
-                        onChange={(e) => setCompanyName(e.target.value)}
-                        placeholder="e.g. Acme Technologies EU Inc."
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="jurisdiction" className="text-xs font-semibold">
-                        European Jurisdiction
-                      </Label>
-                      <select
-                        id="jurisdiction"
-                        value={jurisdiction}
-                        onChange={(e) => setJurisdiction(e.target.value)}
-                        className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-highlight"
-                      >
-                        <option value="eu">🇪🇺 European Union (EU Inc. 28. Regime)</option>
-                        <option value="germany">🇩🇪 Germany (GmbH / UG via Handelsregister)</option>
-                        <option value="austria">🇦🇹 Austria (GmbH via Firmenbuch)</option>
-                        <option value="netherlands">🇳🇱 Netherlands (BV via KVK)</option>
-                        <option value="spain">🇪🇸 Spain (SL via Registro Mercantil)</option>
-                        <option value="france">🇫🇷 France (SAS / SARL via INPI)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="founderName" className="text-xs font-semibold">
-                        Managing Director Full Name
-                      </Label>
-                      <Input
-                        id="founderName"
-                        value={founderName}
-                        onChange={(e) => setFounderName(e.target.value)}
-                        placeholder="e.g. Dr. Jane Doe"
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="founderEmail" className="text-xs font-semibold">
-                        Director Email (for eIDAS Signing)
-                      </Label>
-                      <Input
-                        id="founderEmail"
-                        type="email"
-                        value={founderEmail}
-                        onChange={(e) => setFounderEmail(e.target.value)}
-                        placeholder="jane@example.com"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="col-span-2 space-y-1.5">
-                      <Label htmlFor="street" className="text-xs font-semibold">
-                        Address / Seat Street
-                      </Label>
-                      <Input
-                        id="street"
-                        value={street}
-                        onChange={(e) => setStreet(e.target.value)}
-                        placeholder="e.g. Friedrichstraße 100"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="postalCode" className="text-xs font-semibold">
-                        Postal Code
-                      </Label>
-                      <Input
-                        id="postalCode"
-                        value={postalCode}
-                        onChange={(e) => setPostalCode(e.target.value)}
-                        placeholder="10117"
-                      />
-                    </div>
-                  </div>
-
-                  {/* B2B Reverse Charge Box */}
-                  <div className="pt-2">
-                    <div className="p-3.5 rounded-lg bg-secondary/50 border border-border/70 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="b2b-switch" className="text-xs font-bold text-foreground cursor-pointer flex items-center gap-2">
-                          <span>🏢 B2B European Company (Tax Reverse-Charge)</span>
-                        </Label>
-                        <Checkbox
-                          id="b2b-switch"
-                          checked={isB2B}
-                          onCheckedChange={(checked) => setIsB2B(!!checked)}
-                          className="data-[state=checked]:bg-highlight data-[state=checked]:border-highlight"
+          {/* Main Split: Left = Focused Step, Right = Minimalist Live Dossier */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-8 space-y-3">
+              {viewMode === "chat" ? (
+                <>
+                  {/* STEP 1: Name Check */}
+                  {activeStep > 1 && step1Complete ? (
+                    <CollapsedStep
+                      num="01"
+                      title="Name"
+                      summary={nameSkipped ? "Eigener Name" : nameResult?.name || form.trade_name}
+                      onEdit={() => setActiveStep(1)}
+                    />
+                  ) : (
+                    <Card className="border-slate-200/90 dark:border-white/10 shadow-sm">
+                      <CardContent className="p-5 sm:p-6">
+                        <StepPrompt
+                          title="Geschäftsbezeichnung prüfen"
+                          tip="Live-Check auf Rechtsformzusätze (§ 18 HGB), Heilberufs-Begriffe, ORIVE-Verzeichnis & .de/.com-Domains. Optional bei Einzelunternehmen."
                         />
-                      </div>
-                      
-                      {isB2B && (
-                        <div className="flex gap-2 items-center">
+                        <div className="flex gap-2">
                           <Input
-                            placeholder="EU VAT Number (e.g. DE324901234)"
-                            value={vatNumber}
+                            value={form.trade_name}
                             onChange={(e) => {
-                              setVatNumber(e.target.value);
-                              setVatValidated(false);
+                              setForm({ ...form, trade_name: e.target.value });
+                              setNameSkipped(false);
                             }}
-                            className="text-xs font-mono"
+                            placeholder="z. B. Somatic Flow Studio"
+                            className="h-11"
                           />
-                          <Button 
-                            type="button" 
-                            variant="outline" 
-                            size="sm" 
-                            onClick={handleVatCheck}
-                            className="text-xs font-medium flex-shrink-0"
+                          <Button
+                            type="button"
+                            disabled={nameChecking}
+                            onClick={() => runLiveNameCheck(form.trade_name, country)}
+                            className="h-11 px-4 bg-[#01223F] hover:bg-[#017F80] text-white shrink-0"
                           >
-                            Verify VIES
+                            {nameChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                           </Button>
                         </div>
-                      )}
-                      {isReverseCharge && (
-                        <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                          ✓ EU VAT Validated. 0% Reverse-Charge VAT applied under Art. 196 EU VAT Directive.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* Step 4: Stripe Payment Form */}
-              <Card className="border border-border/80 shadow-sm bg-card">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-xl font-bold flex items-center gap-2">
-                      <CreditCard className="w-5 h-5 text-highlight" />
-                      4. Payment via Stripe
-                    </CardTitle>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Lock className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>End-to-End Encrypted</span>
-                    </div>
-                  </div>
-                  <CardDescription>
-                    Official formation fees processed via Stripe European Gateway
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-0">
-                  {/* Payment Method Switch */}
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("card")}
-                      className={`p-3 rounded-lg border text-xs font-medium flex flex-col items-center gap-1 transition-all ${
-                        paymentMethod === "card"
-                          ? "border-highlight bg-highlight/10 text-foreground font-semibold shadow-sm"
-                          : "border-border/60 hover:bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      <CreditCard className="w-4 h-4 text-highlight" />
-                      <span>Credit Card</span>
-                    </button>
+                        {nameResult && (
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            {nameResult.checks.map((chk) => (
+                              <Tooltip key={chk.id}>
+                                <TooltipTrigger asChild>
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border cursor-help ${
+                                      chk.status === "pass"
+                                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"
+                                        : chk.status === "warn"
+                                          ? "border-amber-200 bg-amber-50/70 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                                          : "border-red-200 bg-red-50/70 text-red-800 dark:bg-red-950/30 dark:text-red-300"
+                                    }`}
+                                  >
+                                    {chk.status === "pass" && <CheckCircle2 className="w-3.5 h-3.5" />}
+                                    {chk.status === "warn" && <AlertTriangle className="w-3.5 h-3.5" />}
+                                    {chk.status === "fail" && <XCircle className="w-3.5 h-3.5" />}
+                                    {chk.title.split("(")[0].trim()}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs text-xs">{chk.detail}</TooltipContent>
+                              </Tooltip>
+                            ))}
+                          </div>
+                        )}
 
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("sepa")}
-                      className={`p-3 rounded-lg border text-xs font-medium flex flex-col items-center gap-1 transition-all ${
-                        paymentMethod === "sepa"
-                          ? "border-highlight bg-highlight/10 text-foreground font-semibold shadow-sm"
-                          : "border-border/60 hover:bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      <Building2 className="w-4 h-4 text-highlight" />
-                      <span>SEPA Direct Debit</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod("apple_google")}
-                      className={`p-3 rounded-lg border text-xs font-medium flex flex-col items-center gap-1 transition-all ${
-                        paymentMethod === "apple_google"
-                          ? "border-highlight bg-highlight/10 text-foreground font-semibold shadow-sm"
-                          : "border-border/60 hover:bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      <Zap className="w-4 h-4 text-highlight" />
-                      <span>Apple / Google Pay</span>
-                    </button>
-                  </div>
-
-                  {paymentMethod === "card" && (
-                    <div className="space-y-3 pt-2">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold">Card Number</Label>
-                        <div className="relative">
-                          <Input
-                            placeholder="4242 •••• •••• 4242"
-                            value={cardNumber}
-                            onChange={(e) => setCardNumber(e.target.value)}
-                            className="font-mono text-sm pl-10"
-                          />
-                          <CreditCard className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+                        <div className="mt-5 flex items-center justify-between pt-4 border-t border-slate-100 dark:border-white/10">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForm({ ...form, trade_name: "" });
+                              setNameResult(null);
+                              setNameSkipped(true);
+                              setActiveStep(2);
+                            }}
+                            className="text-xs text-slate-400 hover:text-[#01223F] dark:hover:text-white"
+                          >
+                            Überspringen (nur eigener Name)
+                          </button>
+                          <Button
+                            type="button"
+                            disabled={!nameResult || nameResult.status === "blocked"}
+                            onClick={() => setActiveStep(2)}
+                            size="sm"
+                            className="bg-[#01223F] hover:bg-[#017F80] text-white"
+                          >
+                            Weiter
+                            <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                          </Button>
                         </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold">Expiration Date</Label>
-                          <Input
-                            placeholder="MM / YY"
-                            value={cardExpiry}
-                            onChange={(e) => setCardExpiry(e.target.value)}
-                            className="font-mono text-sm"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold">CVC / CVV</Label>
-                          <Input
-                            placeholder="123"
-                            value={cardCvc}
-                            onChange={(e) => setCardCvc(e.target.value)}
-                            className="font-mono text-sm"
-                          />
-                        </div>
-                      </div>
-                    </div>
+                      </CardContent>
+                    </Card>
                   )}
 
-                  {paymentMethod === "sepa" && (
-                    <div className="space-y-3 pt-2">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold">European Bank Account (IBAN)</Label>
-                        <Input
-                          placeholder="DE89 3704 0044 0532 0130 00"
-                          value={iban}
-                          onChange={(e) => setIban(e.target.value)}
-                          className="font-mono text-sm uppercase"
+                  {/* STEP 2: Country & Package */}
+                  {activeStep > 2 ? (
+                    <CollapsedStep
+                      num="02"
+                      title="Land & Paket"
+                      summary={`${selectedCountry.flag} ${selectedCountry.code} · ${selectedTier.name} (€${selectedTier.priceEur})`}
+                      onEdit={() => setActiveStep(2)}
+                    />
+                  ) : activeStep === 2 ? (
+                    <Card className="border-slate-200/90 dark:border-white/10 shadow-sm">
+                      <CardContent className="p-5 sm:p-6 space-y-5">
+                        <StepPrompt
+                          title="Wohnsitz & Paket wählen"
+                          tip="Einzelunternehmen sind immer an deinen tatsächlichen Wohnsitz gebunden. Aktuell ist DE live."
                         />
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        By providing your IBAN, you authorize Stripe and ORIVE to debit your account in accordance with SEPA Core Direct Debit Scheme rules.
-                      </p>
-                    </div>
+
+                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                          {COUNTRIES.map((c) => (
+                            <button
+                              key={c.code}
+                              type="button"
+                              onClick={() => setCountry(c.code)}
+                              className={`p-2.5 rounded-xl border text-center transition ${
+                                country === c.code
+                                  ? "border-[#017F80] bg-[#017F80]/5"
+                                  : "border-slate-200/80 dark:border-white/10"
+                              } ${!c.live ? "opacity-60" : ""}`}
+                            >
+                              <div className="text-lg">{c.flag}</div>
+                              <div className="text-xs font-semibold mt-1">{c.code}</div>
+                              <div className="text-[10px] text-slate-400">{c.live ? "Live" : "Bald"}</div>
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          {TIERS.map((t) => (
+                            <Tooltip key={t.id}>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  onClick={() => setTier(t.id)}
+                                  className={`p-3.5 rounded-xl border text-left transition flex flex-col justify-between ${
+                                    tier === t.id
+                                      ? "border-[#017F80] bg-[#017F80]/5 ring-1 ring-[#017F80]/20"
+                                      : "border-slate-200/80 dark:border-white/10 hover:border-slate-300"
+                                  }`}
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span className="text-xs font-semibold">{t.name}</span>
+                                      {t.badge && <Badge className="bg-[#017F80] text-white text-[9px] px-1.5 py-0">Top</Badge>}
+                                    </div>
+                                    <div className="text-lg font-semibold mt-1">€{t.priceEur}</div>
+                                    <ul className="mt-2.5 space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                                      {t.features.map((feat) => (
+                                        <li key={feat} className="flex items-start gap-1.5">
+                                          <CheckCircle2 className="w-3 h-3 text-[#017F80] dark:text-[#00CDAC] shrink-0 mt-0.5" />
+                                          <span className="leading-tight">{feat}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs text-xs">{t.tip}</TooltipContent>
+                            </Tooltip>
+                          ))}
+                        </div>
+
+                        <div className="flex justify-end pt-3 border-t border-slate-100 dark:border-white/10">
+                          <Button
+                            type="button"
+                            disabled={!selectedCountry.live}
+                            onClick={() => setActiveStep(3)}
+                            size="sm"
+                            className="bg-[#01223F] hover:bg-[#017F80] text-white"
+                          >
+                            Weiter
+                            <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : null}
+
+                  {/* STEP 3: Person & Address */}
+                  {activeStep > 3 && step3Complete ? (
+                    <CollapsedStep
+                      num="03"
+                      title="Person"
+                      summary={`${form.legal_first_name} ${form.legal_last_name} · ${form.postal_code} ${form.city}`}
+                      onEdit={() => setActiveStep(3)}
+                    />
+                  ) : activeStep === 3 ? (
+                    <Card className="border-slate-200/90 dark:border-white/10 shadow-sm">
+                      <CardContent className="p-5 sm:p-6">
+                        <StepPrompt
+                          title="Person & Anschrift"
+                          tip="Wird 1:1 für dein DE-Gründungspaket und die IDnow-Identifizierung genutzt."
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <Input placeholder="Vorname *" value={form.legal_first_name} onChange={(e) => setForm({ ...form, legal_first_name: e.target.value })} />
+                          <Input placeholder="Nachname *" value={form.legal_last_name} onChange={(e) => setForm({ ...form, legal_last_name: e.target.value })} />
+                          <Input type="date" aria-label="Geburtsdatum" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} />
+                          <Input placeholder="Staatsangehörigkeit *" value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} />
+                          <Input type="email" placeholder="E-Mail *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                          <Input placeholder="Telefon (optional)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                          <Input className="sm:col-span-2" placeholder="Straße & Hausnummer *" value={form.street_address} onChange={(e) => setForm({ ...form, street_address: e.target.value })} />
+                          <Input placeholder="PLZ *" value={form.postal_code} onChange={(e) => setForm({ ...form, postal_code: e.target.value })} />
+                          <Input placeholder="Ort *" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+                        </div>
+                        <label className="mt-3 flex items-center gap-2 text-[11px] text-slate-500 cursor-pointer">
+                          <Checkbox checked={followupOptIn} onCheckedChange={(v) => setFollowupOptIn(Boolean(v))} />
+                          <span>Bei Unterbrechung einmalig per E-Mail an meinen gespeicherten Stand erinnern (jederzeit widerrufbar)</span>
+                        </label>
+                        <div className="mt-4 flex justify-end pt-4 border-t border-slate-100 dark:border-white/10">
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                              if (!step3Complete) {
+                                toast.error("Bitte alle Pflichtfelder (*) ausfüllen.");
+                                return;
+                              }
+                              setActiveStep(4);
+                            }}
+                            className="bg-[#01223F] hover:bg-[#017F80] text-white"
+                          >
+                            Weiter
+                            <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : null}
+
+                  {/* STEP 4: Activity & Tax */}
+                  {activeStep > 4 && step4Complete ? (
+                    <CollapsedStep
+                      num="04"
+                      title="Tätigkeit"
+                      summary={`${form.activity_description.slice(0, 48)}… · ${form.kleinunternehmer_opt_in ? "§ 19 UStG" : "Regel"}`}
+                      onEdit={() => setActiveStep(4)}
+                    />
+                  ) : activeStep === 4 ? (
+                    <Card className="border-slate-200/90 dark:border-white/10 shadow-sm">
+                      <CardContent className="p-5 sm:p-6 space-y-4">
+                        <StepPrompt
+                          title="Tätigkeit & Steuer-Option"
+                          tip="Hilft bei der Einordnung Freiberufler (§ 18 EStG) vs. Gewerbe (§ 14 GewO) und dem WZ-2008 Code."
+                        />
+                        <div className="flex flex-wrap gap-1.5">
+                          {ACTIVITY_TEMPLATES.map((tpl) => (
+                            <button
+                              key={tpl.label}
+                              type="button"
+                              onClick={() => setForm({ ...form, activity_description: tpl.text })}
+                              className="text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#02182B] hover:border-[#017F80] text-slate-600 dark:text-slate-300"
+                            >
+                              + {tpl.label}
+                            </button>
+                          ))}
+                        </div>
+                        <Textarea
+                          rows={3}
+                          placeholder="Beschreibe deine Facilitator-Tätigkeit in 1–2 Sätzen *"
+                          value={form.activity_description}
+                          onChange={(e) => setForm({ ...form, activity_description: e.target.value })}
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div>
+                            <Label className="text-[11px] text-slate-400">Beginn *</Label>
+                            <Input type="date" value={form.planned_start_date} onChange={(e) => setForm({ ...form, planned_start_date: e.target.value })} />
+                          </div>
+                          <div>
+                            <Label className="text-[11px] text-slate-400">Umsatz/Jahr (€)</Label>
+                            <Input type="number" min={0} value={form.estimated_annual_revenue_eur} onChange={(e) => setForm({ ...form, estimated_annual_revenue_eur: e.target.value })} />
+                          </div>
+                          <div>
+                            <Label className="text-[11px] text-slate-400">Steuer-ID (optional)</Label>
+                            <Input placeholder="11-stellig" value={form.tax_id} onChange={(e) => setForm({ ...form, tax_id: e.target.value })} />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-5 pt-1 text-xs">
+                          <div className="flex items-center gap-2">
+                            <Checkbox checked={form.kleinunternehmer_opt_in} onCheckedChange={(v) => setForm({ ...form, kleinunternehmer_opt_in: Boolean(v) })} />
+                            <span>§ 19 UStG (Kleinunternehmer)</span>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button type="button" className="text-slate-400 hover:text-[#017F80]">
+                                  <HelpCircle className="w-3.5 h-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs text-xs">
+                                Keine Umsatzsteuer auf Rechnungen &amp; keine laufenden USt-Voranmeldungen unterhalb der gesetzlichen Grenze.
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <Checkbox checked={form.is_side_business} onCheckedChange={(v) => setForm({ ...form, is_side_business: Boolean(v) })} />
+                            <span>Nebenerwerb</span>
+                          </label>
+                        </div>
+
+                        <div className="flex justify-end pt-3 border-t border-slate-100 dark:border-white/10">
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                              if (!step4Complete) {
+                                toast.error("Mindestens 15 Zeichen zur Tätigkeit angeben.");
+                                return;
+                              }
+                              setActiveStep(5);
+                            }}
+                            className="bg-[#01223F] hover:bg-[#017F80] text-white"
+                          >
+                            Weiter
+                            <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : null}
+
+                  {/* STEP 5: Legal & Stripe */}
+                  {activeStep === 5 && (
+                    <Card className="border-slate-200/90 dark:border-white/10 shadow-sm">
+                      <CardContent className="p-5 sm:p-6 space-y-4">
+                        <StepPrompt
+                          title="Rechtliche Freigabe & Stripe"
+                          tip="Nach Bestätigung wirst du PCI-konform zu Stripe Checkout weitergeleitet."
+                        />
+                        <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+                          <label className="flex items-start gap-2.5 cursor-pointer">
+                            <Checkbox checked={form.accept_no_tax_advice} onCheckedChange={(v) => setForm({ ...form, accept_no_tax_advice: Boolean(v) })} />
+                            <span>ORIVE erbringt keine individuelle Rechts- oder Steuerberatung (§ 3 StBerG / RDG).</span>
+                          </label>
+                          <label className="flex items-start gap-2.5 cursor-pointer">
+                            <Checkbox checked={form.accept_agb} onCheckedChange={(v) => setForm({ ...form, accept_agb: Boolean(v) })} />
+                            <span>Ich akzeptiere die AGB.</span>
+                          </label>
+                          <label className="flex items-start gap-2.5 cursor-pointer">
+                            <Checkbox checked={form.accept_privacy} onCheckedChange={(v) => setForm({ ...form, accept_privacy: Boolean(v) })} />
+                            <span>Ich stimme der Datenschutzerklärung &amp; IDnow-Identifizierung zu.</span>
+                          </label>
+                        </div>
+
+                        <Button
+                          type="button"
+                          onClick={startStripeCheckout}
+                          disabled={submitting || !step5Complete || !selectedCountry.live}
+                          className="w-full h-11 bg-[#01223F] hover:bg-[#017F80] text-white font-semibold"
+                        >
+                          {submitting ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : selectedTier.priceEur === 0 ? (
+                            <>
+                              <ShieldCheck className="w-4 h-4 mr-2" />
+                              Kostenlos abschließen (€0)
+                              <ArrowRight className="w-3.5 h-3.5 ml-2" />
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="w-3.5 h-3.5 mr-2" />
+                              Via Stripe bezahlen (€{selectedTier.priceEur})
+                              <ArrowRight className="w-3.5 h-3.5 ml-2" />
+                            </>
+                          )}
+                        </Button>
+                      </CardContent>
+                    </Card>
                   )}
-
-                  {paymentMethod === "apple_google" && (
-                    <div className="p-4 rounded-lg bg-muted/40 text-center space-y-2">
-                      <p className="text-xs text-muted-foreground">
-                        Instant biometric verification will open upon clicking "Confirm & Pay with Stripe".
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Mandatory Regulatory Checkboxes */}
-                  <div className="space-y-3 pt-4 border-t border-border/50">
-                    <div className="flex items-start gap-2.5">
-                      <Checkbox
-                        id="terms"
-                        checked={agreeTerms}
-                        onCheckedChange={(checked) => setAgreeTerms(!!checked)}
-                        className="mt-0.5 data-[state=checked]:bg-highlight data-[state=checked]:border-highlight"
-                      />
-                      <label htmlFor="terms" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
-                        I agree to the Digital Company Formation Service Agreement under Directive (EU) 2019/1151 and authorize the electronic submission to the interconnected European register (BRIS).
-                      </label>
-                    </div>
-
-                    <div className="flex items-start gap-2.5">
-                      <Checkbox
-                        id="ubo"
-                        checked={confirmUBO}
-                        onCheckedChange={(checked) => setConfirmUBO(!!checked)}
-                        className="mt-0.5 data-[state=checked]:bg-highlight data-[state=checked]:border-highlight"
-                      />
-                      <label htmlFor="ubo" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
-                        I confirm that the declared Ultimate Beneficial Ownership (UBO) information complies with Directive (EU) 2025/25 and AMLD anti-money-laundering regulations.
-                      </label>
-                    </div>
-                  </div>
-
-                  <Button
-                    onClick={handleSubmitPayment}
-                    disabled={isProcessing}
-                    className="w-full h-13 mt-4 bg-highlight hover:bg-highlight/90 text-highlight-foreground font-bold text-base shadow-lg transition-all"
-                  >
-                    {isProcessing ? (
-                      <div className="flex items-center gap-2">
-                        <span className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent" />
-                        <span>Processing with Stripe European Gateway...</span>
+                </>
+              ) : (
+                /* COMPACT CLASSIC FORM */
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    startStripeCheckout();
+                  }}
+                  className="space-y-4"
+                >
+                  <Card>
+                    <CardContent className="p-5 space-y-4">
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        {COUNTRIES.map((c) => (
+                          <button
+                            key={c.code}
+                            type="button"
+                            onClick={() => setCountry(c.code)}
+                            className={`p-2 rounded-lg border text-center text-xs ${country === c.code ? "border-[#017F80] bg-[#017F80]/5" : "border-slate-200"}`}
+                          >
+                            {c.flag} {c.code}
+                          </button>
+                        ))}
                       </div>
-                    ) : (
-                      <div className="flex items-center justify-center gap-2">
-                        <Lock className="w-4 h-4" />
-                        <span>Pay €{totalAmount} with Stripe & Register</span>
-                        <ArrowRight className="w-4 h-4 ml-1" />
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {TIERS.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setTier(t.id)}
+                            className={`p-3 rounded-lg border text-left text-xs ${tier === t.id ? "border-[#017F80] bg-[#017F80]/5" : "border-slate-200 dark:border-white/10"}`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold">{t.name}</span>
+                              <span className="font-semibold">€{t.priceEur}</span>
+                            </div>
+                            <ul className="mt-2 space-y-1 text-[11px] text-slate-500">
+                              {t.features.map((feat) => (
+                                <li key={feat}>✓ {feat}</li>
+                              ))}
+                            </ul>
+                          </button>
+                        ))}
                       </div>
-                    )}
-                  </Button>
-                </CardContent>
-              </Card>
-
+                      <Separator />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <Input required placeholder="Vorname *" value={form.legal_first_name} onChange={(e) => setForm({ ...form, legal_first_name: e.target.value })} />
+                        <Input required placeholder="Nachname *" value={form.legal_last_name} onChange={(e) => setForm({ ...form, legal_last_name: e.target.value })} />
+                        <Input required type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} />
+                        <Input required placeholder="Staatsangehörigkeit *" value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} />
+                        <Input required type="email" placeholder="E-Mail *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                        <Input placeholder="Geschäftsbezeichnung (optional)" value={form.trade_name} onChange={(e) => setForm({ ...form, trade_name: e.target.value })} />
+                        <Input required className="sm:col-span-2" placeholder="Straße & Hausnummer *" value={form.street_address} onChange={(e) => setForm({ ...form, street_address: e.target.value })} />
+                        <Input required placeholder="PLZ *" value={form.postal_code} onChange={(e) => setForm({ ...form, postal_code: e.target.value })} />
+                        <Input required placeholder="Ort *" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+                      </div>
+                      <Textarea required rows={3} placeholder="Tätigkeitsbeschreibung *" value={form.activity_description} onChange={(e) => setForm({ ...form, activity_description: e.target.value })} />
+                      <div className="space-y-2 text-xs">
+                        <label className="flex items-center gap-2"><Checkbox checked={form.accept_no_tax_advice} onCheckedChange={(v) => setForm({ ...form, accept_no_tax_advice: Boolean(v) })} /> Kein Ersatz für Rechts-/Steuerberatung (§ 3 StBerG / RDG).</label>
+                        <label className="flex items-center gap-2"><Checkbox checked={form.accept_agb} onCheckedChange={(v) => setForm({ ...form, accept_agb: Boolean(v) })} /> AGB akzeptieren.</label>
+                        <label className="flex items-center gap-2"><Checkbox checked={form.accept_privacy} onCheckedChange={(v) => setForm({ ...form, accept_privacy: Boolean(v) })} /> Datenschutz &amp; IDnow zustimmen.</label>
+                      </div>
+                      <Button type="submit" disabled={submitting || !selectedCountry.live} className="w-full h-11 bg-[#01223F] hover:bg-[#017F80] text-white">
+                        {submitting ? "Weiter..." : `Via Stripe bezahlen (€${selectedTier.priceEur})`}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </form>
+              )}
             </div>
 
-            {/* Right Column: Sticky Summary & Guarantees */}
-            <div className="lg:col-span-5 sticky top-24 space-y-6">
-              
-              {/* Order Summary Card */}
-              <Card className="border border-border shadow-md bg-card">
-                <CardHeader className="pb-3 border-b border-border/50">
-                  <CardTitle className="text-lg font-bold flex items-center justify-between">
-                    <span>Order Summary</span>
-                    <Badge variant="outline" className="font-mono text-xs">
-                      EUR / SEPA
-                    </Badge>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-4">
-                  {/* Selected Tier */}
-                  <div className="flex items-center justify-between text-sm">
-                    <div>
-                      <p className="font-semibold text-foreground">{selectedTier.name}</p>
-                      <p className="text-xs text-muted-foreground">{selectedTier.tagline}</p>
-                    </div>
-                    <span className="font-bold text-foreground">€{selectedTier.price}</span>
+            {/* RIGHT: MINIMALIST LIVE DOSSIER */}
+            <div className="lg:col-span-4">
+              <Card className="sticky top-6 border-slate-200/80 dark:border-white/10">
+                <CardContent className="p-5 space-y-4 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-sm text-[#01223F] dark:text-white">Dossier</span>
+                    <span className="font-mono text-[#017F80] dark:text-[#00CDAC]">{completedCount}/5</span>
+                  </div>
+                  <div className="w-full h-1 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                    <div className="h-full bg-[#017F80] transition-all" style={{ width: `${(completedCount / 5) * 100}%` }} />
                   </div>
 
-                  {/* Selected Addons */}
-                  {ADD_ONS.filter(a => selectedAddons[a.id]).map(a => (
-                    <div key={a.id} className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="line-clamp-1 pr-2">+ {a.title}</span>
-                      <span className="font-semibold text-foreground">€{a.price}</span>
+                  <dl className="space-y-2">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-400">Name</dt>
+                      <dd className="font-medium truncate max-w-[160px]">{form.trade_name.trim() || (nameSkipped ? "Eigener Name" : "–")}</dd>
                     </div>
-                  ))}
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-400">Land</dt>
+                      <dd className="font-medium">{selectedCountry.flag} {selectedCountry.code}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-400">Paket</dt>
+                      <dd className="font-medium">{selectedTier.name}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-400">Gründer</dt>
+                      <dd className="font-medium truncate max-w-[160px]">{form.legal_first_name || form.legal_last_name ? `${form.legal_first_name} ${form.legal_last_name}`.trim() : "–"}</dd>
+                    </div>
+                  </dl>
 
                   <Separator />
 
-                  {/* Subtotal */}
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Net Subtotal</span>
-                    <span className="font-medium text-foreground">€{subtotal}</span>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-slate-500">Einmalig</span>
+                    <span className="text-lg font-semibold text-[#01223F] dark:text-white">€{selectedTier.priceEur}</span>
                   </div>
 
-                  {/* Tax */}
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <span>VAT ({taxRate * 100}%)</span>
-                      {isReverseCharge && (
-                        <Badge variant="secondary" className="text-[9px] py-0 px-1 bg-emerald-500/10 text-emerald-600">
-                          Reverse Charge
-                        </Badge>
-                      )}
-                    </div>
-                    <span className="font-medium text-foreground">€{taxAmount}</span>
-                  </div>
-
-                  <Separator />
-
-                  {/* Total Amount */}
-                  <div className="flex justify-between items-baseline pt-1">
-                    <span className="text-base font-bold text-foreground">Total Due</span>
-                    <div className="text-right">
-                      <span className="text-2xl font-extrabold text-highlight">€{totalAmount}</span>
-                      <p className="text-[10px] text-muted-foreground">Includes all government filing facilitation</p>
-                    </div>
+                  {/* Minimalist Icon Badges with Tooltips for post-checkout steps */}
+                  <div className="flex items-center justify-between gap-1.5 pt-2">
+                    {[
+                      { icon: Lock, label: "Stripe", tip: "PCI-konforme Zahlung & Beleg direkt über Stripe." },
+                      { icon: UserCheck, label: "IDnow", tip: "Automatischer KYC-Link per E-Mail & im Dashboard (ca. 5 Min.)." },
+                      { icon: FileCheck2, label: "HITL", tip: "Menschliche Prüfung & Freigabe im privaten Dokumentensafe (1–2 Werktage)." },
+                    ].map((b) => (
+                      <Tooltip key={b.label}>
+                        <TooltipTrigger asChild>
+                          <span className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 text-[11px] text-slate-600 dark:text-slate-300 cursor-help">
+                            <b.icon className="w-3 h-3 text-[#017F80] dark:text-[#00CDAC]" />
+                            {b.label}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs">{b.tip}</TooltipContent>
+                      </Tooltip>
+                    ))}
                   </div>
                 </CardContent>
               </Card>
-
-              {/* Legal & Speed Badges */}
-              <div className="p-5 rounded-xl border border-border/80 bg-card/60 space-y-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Official EU Formation Guarantees
-                </p>
-                <div className="space-y-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-highlight/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Zap className="w-4 h-4 text-highlight" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-foreground">24 to 48-Hour Guarantee</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Executed via standardized European model articles under Directive (EU) 2019/1151.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-highlight/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Globe2 className="w-4 h-4 text-highlight" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-foreground">BRIS EU-Wide Interconnection</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Direct submission to the European Business Registers Interconnection System.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-highlight/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <ShieldCheck className="w-4 h-4 text-highlight" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-foreground">100% Acceptance Protection</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Full fee refund if your formation is not cleared by the commercial register.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Need help? */}
-              <div className="text-center text-xs text-muted-foreground">
-                <span>Questions about European corporate law? </span>
-                <a href="mailto:formation@orive.co" className="text-highlight font-semibold hover:underline">
-                  Contact our Legal Team
-                </a>
-              </div>
-
             </div>
-
           </div>
-
         </div>
       </div>
     </Layout>

@@ -352,7 +352,7 @@ export default function FacilitatorDezk() {
     team: "Team",
     emptyToday: copy("Kein Termin auf dem Kalender.", "No date on the calendar."),
     emptyOffers: copy("Noch kein Angebot.", "No offering yet."),
-    emptyPay: copy("Die Karte wird bei der Buchung gespeichert. Nach der Session geht dein Satz an dich, 1 € Concierge an ORIVE. Bis 24 Stunden vorher ist die Stornierung kostenfrei.", "The card is saved at booking. After the session your rate comes to you, and €1 concierge to ORIVE. Cancellation is free until 24 hours before."),
+    emptyPay: copy("Die Karte wird bei der Buchung gespeichert. Nach der Session geht dein Satz an dich, 2,49 € Servicegebühr an ORIVE. Bis 24 Stunden vorher ist die Stornierung kostenfrei.", "The card is saved at booking. After the session your rate comes to you, and €2.49 service fee to ORIVE. Cancellation is free until 24 hours before."),
     add: copy("Angebot anlegen", "New offering"),
     next: copy("Nächster Termin", "Next date"),
     countOfferings: copy("Angebote", "Offerings"),
@@ -1027,7 +1027,7 @@ export default function FacilitatorDezk() {
               <div className="border border-slate-200 px-4 py-4 dark:border-white/10">
                 <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">{copy("Auszahlung", "Payout")}</p>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  {copy("Einmal bei Stripe einrichten. Danach geht der Satz nach der Session auf dein Konto. Die 1 € bleiben bei ORIVE.", "Set up once with Stripe. After that, your rate reaches your account after the session. The €1 stays with ORIVE.")}
+                  {copy("Einmal bei Stripe einrichten. Danach geht der Satz nach der Session auf dein Konto. Die 2,49 € Servicegebühr bleiben bei ORIVE.", "Set up once with Stripe. After that, your rate reaches your account after the session. The €2.49 service fee stays with ORIVE.")}
                 </p>
                 <button
                   type="button"

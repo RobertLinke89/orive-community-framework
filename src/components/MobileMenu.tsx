@@ -26,18 +26,8 @@ export function MobileMenu() {
   }, []);
 
   const handleThemeChange = (newTheme: 'system' | 'light' | 'dark') => {
-    setTheme(newTheme);
-    // Directly apply the class to documentElement for instantaneous, rock-solid update
-    if (typeof window !== 'undefined') {
-      const root = document.documentElement;
-      root.classList.remove('light', 'dark');
-      if (newTheme === 'system') {
-        const isSystemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        root.classList.add(isSystemDark ? 'dark' : 'light');
-      } else {
-        root.classList.add(newTheme);
-      }
-    }
+    const applied: 'light' | 'dark' = newTheme === 'dark' ? 'dark' : 'light';
+    setTheme(applied);
   };
 
   const navItems = [
@@ -45,6 +35,7 @@ export function MobileMenu() {
     { title: copy('Facilitators entdecken', 'Discover facilitators'), url: '/facilitators' },
     { title: copy('Marktplatz', 'Marketplace'), url: '/marketplace' },
     { title: copy('Für Facilitators', 'For Facilitators'), url: '/for-facilitators' },
+    { title: copy('Für Teams & Unternehmen', 'For Teams & Companies'), url: '/for-teams' },
     { title: 'ORIVE dezk', url: '/orive-dezk' },
     { title: 'Affiliate & Partner', url: '/affiliate' },
     { title: copy('Über uns', 'About'), url: '/about' },

@@ -313,7 +313,7 @@ export default function FacilitatorStart() {
           <div className="mt-3 space-y-4">
             <h1 className="text-2xl font-semibold">{copy("Auszahlung", "Payout")}</h1>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-white/60">
-              {copy("Der Gast hinterlegt die Karte bei der Buchung. Nach der Session geht dein Satz an dich, 1 € an ORIVE. Dafür braucht Stripe einmal deinen Namen und dein Konto.", "The guest saves a card at booking. After the session your rate comes to you, and €1 to ORIVE. Stripe needs your name and account once.")}
+              {copy("Der Gast hinterlegt die Karte bei der Buchung. Nach der Session geht dein Satz an dich, 2,49 € Servicegebühr an ORIVE. Dafür braucht Stripe einmal deinen Namen und dein Konto.", "The guest saves a card at booking. After the session your rate comes to you, and €2.49 service fee to ORIVE. Stripe needs your name and account once.")}
             </p>
             <button type="button" onClick={connectStripe} disabled={busy} className="h-11 w-full bg-[#01223F] text-sm text-white disabled:opacity-60 dark:bg-white dark:text-[#01223F]">
               {copy("Bei Stripe einrichten", "Set up with Stripe")}
