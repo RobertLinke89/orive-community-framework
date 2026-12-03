@@ -1,7 +1,18 @@
-import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Shop from "@/views/Shop";
 
-// 2026-11-10: the shop is not active (placeholder products with Amazon links, Shopify checkout not set up).
-// It answers 404 until it is ready. The old client view is still in src/views/Shop.tsx.
-export default function Page() {
-  notFound();
+export const metadata: Metadata = {
+  title: "ORIVE Shop – Tools, Equipment & Facilitator PowerUps",
+  description:
+    "Kuratierte Tools für Breathwork, Eisbaden, Sound Healing & Yoga sowie einmalige PowerUps für Facilitators und Studios.",
+  alternates: { canonical: "/shop" },
+};
+
+export default function ShopPage() {
+  return (
+    <Suspense fallback={null}>
+      <Shop />
+    </Suspense>
+  );
 }

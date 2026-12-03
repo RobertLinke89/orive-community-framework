@@ -2,6 +2,7 @@ import type { ShopifyProduct } from "@/lib/shopify";
 
 export const SHOP_CATEGORIES = [
   { value: "all", labelEn: "All", labelDe: "Alle" },
+  { value: "powerups", labelEn: "PowerUps", labelDe: "PowerUps" },
   { value: "yoga", labelEn: "Yoga", labelDe: "Yoga" },
   { value: "breathwork", labelEn: "Breathwork", labelDe: "Atemarbeit" },
   { value: "cold", labelEn: "Cold", labelDe: "Kälte" },
@@ -12,7 +13,21 @@ export const SHOP_CATEGORIES = [
   { value: "books", labelEn: "Books", labelDe: "Bücher" },
 ] as const;
 
+export type PowerupShopSku = "qr_kit" | "profile_setup" | "retreat_launch";
+
+export const POWERUP_SKU_BY_HANDLE: Record<string, PowerupShopSku> = {
+  "powerup-studio-qr-kit": "qr_kit",
+  "powerup-profil-angebots-setup": "profile_setup",
+  "powerup-retreat-launch-paket": "retreat_launch",
+};
+
+export function powerupSkuOf(product: ShopifyProduct | string): PowerupShopSku | null {
+  const handle = typeof product === "string" ? product : product.node.handle;
+  return POWERUP_SKU_BY_HANDLE[handle] ?? null;
+}
+
 const CATEGORY_KEYWORDS: Record<string, string[]> = {
+  powerups: ["powerup-", "qr-kit", "profil-angebots-setup", "retreat-launch-paket"],
   books: ["book-", "book:", "paperback"],
   nutrition: ["cacao", "matcha", "adaptogen", "herbal-tea", "tea collection", "collagen", "lions-mane", "reishi"],
   breathwork: ["breathwork", "pranayama", "mouth-tape", "mouth tape", "nose-breathing", "neti", "breath-trainer", "pulse-oximeter"],
@@ -92,8 +107,18 @@ export const SHOP_HEROES: Record<
     titleEn: "For the",
     accentDe: "Praxis",
     accentEn: "practice",
-    subDe: "Matten, Schalen, Kakao und Bücher. Zahlung über Shopify.",
-    subEn: "Mats, bowls, cacao and books. Paid on Shopify.",
+    subDe: "Matten, Schalen, Kakao, Bücher und Facilitator-PowerUps.",
+    subEn: "Mats, bowls, cacao, books and facilitator PowerUps.",
+    objectPosition: "50% 50%",
+  },
+  powerups: {
+    image: "/shop/hero-all.jpg?v=life9",
+    titleDe: "PowerUps für dein",
+    titleEn: "PowerUps for your",
+    accentDe: "Studio",
+    accentEn: "studio",
+    subDe: "Studio-QR-Kit, Done-for-you Profil-Setup und Retreat-Launch-Paket – einmalig, ohne Abo.",
+    subEn: "Studio QR kit, done-for-you profile setup and retreat launch package – one-time, no subscription.",
     objectPosition: "50% 50%",
   },
   yoga: {

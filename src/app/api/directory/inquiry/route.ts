@@ -40,7 +40,12 @@ export async function POST(req: Request) {
   const slug = String(fd?.get("slug") || "").toLowerCase();
   const p = await getDirectoryProfile(slug);
   if (!p) return new NextResponse("Not found", { status: 404 });
+  const wantsJson = (req.headers.get("accept") || "").includes("application/json");
   const back = (r: "ok" | "err" | "rate", routed?: boolean) => {
+    if (wantsJson) {
+      const status = r === "ok" ? 200 : r === "rate" ? 429 : 400;
+      return NextResponse.json({ ok: r === "ok", status: r, routed: Boolean(routed) }, { status });
+    }
     const q =
       r === "ok" && typeof routed === "boolean"
         ? `anfrage=ok&routed=${routed ? "1" : "0"}`

@@ -7,10 +7,8 @@ import {
   Check,
   CheckCircle2,
   Megaphone,
-  QrCode,
-  Rocket,
+  ShoppingBag,
   Sparkles,
-  Wrench,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -282,95 +280,39 @@ export function FacilitatorMonetizationSection() {
           </div>
         </div>
 
-        {/* 3. One-Time PowerUps */}
-        <div className="mt-12">
-          <h3 className="text-xl sm:text-2xl font-bold text-[#01223F] dark:text-white">
-            {copy("Einmalige PowerUps – direkt startklar", "One-time PowerUps – ready to launch")}
-          </h3>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {copy(
-              "Kein Abo. Einmalig bezahlt inkl. 19 % MwSt., umgesetzt von unserem ORIVE-Team.",
-              "No subscription. One-time payment incl. 19% VAT, delivered by our ORIVE team."
-            )}
-          </p>
-
-          <div className="mt-6 grid md:grid-cols-3 gap-6">
-            {[
-              {
-                id: "qr_kit" as PowerupSku,
-                icon: QrCode,
-                badge: copy("Studio & Offline", "Studio & Offline"),
-                title: copy("Studio-QR-Kit (10 Stück)", "Studio QR Kit (10 pcs)"),
-                price: "39 €",
-                desc: copy(
-                  "10 QR-Aufkleber & Tischaufsteller für dein Studio. Gäste scannen vor Ort und buchen ihren nächsten Termin direkt auf ORIVE.",
-                  "10 QR stickers & table stands for your studio. Guests scan on-site and book their next session directly on ORIVE."
-                ),
-              },
-              {
-                id: "profile_setup" as PowerupSku,
-                icon: Wrench,
-                badge: copy("Beliebt · Done-for-you", "Popular · Done-for-you"),
-                title: copy("Profil- & Angebots-Setup", "Profile & Offerings Setup"),
-                price: "399 €",
-                desc: copy(
-                  "Wir übernehmen alles: Profil-Texte, Bildoptimierung, Stripe-Anbindung und 3 buchbare Angebote – schlüsselfertig in 48 Stunden.",
-                  "We handle everything: profile copy, image optimization, Stripe payout setup and 3 bookable offerings – turnkey in 48 hours."
-                ),
-              },
-              {
-                id: "retreat_launch" as PowerupSku,
-                icon: Rocket,
-                badge: copy("Retreats & Workshops", "Retreats & Workshops"),
-                title: copy("Retreat-Launch-Paket", "Retreat Launch Package"),
-                price: "499 €",
-                desc: copy(
-                  "Dedizierte Retreat-Seite auf ORIVE, Ratenzahlung, Warteliste und ein gezielter Start-Push an interessierte Suchende.",
-                  "Dedicated retreat page on ORIVE, installment checkout, waitlist and a targeted launch push to interested seekers."
-                ),
-              },
-            ].map((p) => {
-              const Icon = p.icon;
-              return (
-                <div
-                  key={p.id}
-                  className="rounded-2xl border border-slate-200 dark:border-white/10 bg-[#F8FAFC] dark:bg-[#011B33] p-6 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#00CDAC]/15 text-[#00A88E]">
-                        <Icon className="w-5 h-5" />
-                      </span>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#017F80] dark:text-[#00CDAC]">
-                        {p.badge}
-                      </span>
-                    </div>
-                    <h4 className="mt-4 text-lg font-bold text-[#01223F] dark:text-white">{p.title}</h4>
-                    <div className="mt-2 flex items-baseline gap-1.5">
-                      <span className="text-2xl font-extrabold text-[#01223F] dark:text-white">{p.price}</span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {copy("einmalig, inkl. MwSt.", "one-time, incl. VAT")}
-                      </span>
-                    </div>
-                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{p.desc}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openModal({
-                        itemId: p.id,
-                        title: p.title,
-                        priceLabel: `${p.price} (${copy("einmalig, inkl. MwSt.", "one-time, incl. VAT")})`,
-                      })
-                    }
-                    className="mt-6 w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full bg-white dark:bg-white/10 border border-slate-200 dark:border-white/15 text-sm font-semibold text-[#01223F] dark:text-white hover:border-[#00CDAC] hover:text-[#017F80] dark:hover:text-[#00CDAC] transition-colors"
-                  >
-                    {copy("Jetzt buchen", "Book now")}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })}
+        {/* 3. ORIVE Shop & PowerUps Pointer (PowerUps moved to /shop#powerups) */}
+        <div className="mt-10 rounded-3xl border border-slate-200 dark:border-white/10 bg-gradient-to-br from-[#EBF7F5] via-white to-white dark:from-[#012847] dark:via-[#011B33] dark:to-[#011B33] p-7 sm:p-9">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#017F80] dark:text-[#00CDAC]">
+                <ShoppingBag className="w-4 h-4" />
+                {copy("ORIVE Shop & PowerUps", "ORIVE Shop & PowerUps")}
+              </div>
+              <h3 className="mt-2 text-2xl sm:text-3xl font-bold text-[#01223F] dark:text-white">
+                {copy("Equipment, Studio-QR-Kits & Done-for-you PowerUps", "Equipment, Studio QR kits & Done-for-you PowerUps")}
+              </h3>
+              <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                {copy(
+                  "Alle einmaligen PowerUps (Studio-QR-Kit ab 39 €, Profil- & Angebots-Setup, Retreat-Launch-Paket) sowie kuratiertes Studio-Equipment findest du gebündelt im ORIVE Shop.",
+                  "Find all one-time PowerUps (Studio QR Kit from €39, Profile & Offerings Setup, Retreat Launch Package) alongside curated studio equipment in the ORIVE Shop."
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/shop?cat=powerups"
+                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] text-white text-sm font-bold shadow-sm hover:brightness-105 transition-all"
+              >
+                {copy("Zu den PowerUps im Shop", "View PowerUps in Shop")}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/shop"
+                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/10 text-sm font-semibold text-[#01223F] dark:text-white hover:border-[#00CDAC] transition-colors"
+              >
+                {copy("ORIVE Shop öffnen", "Open ORIVE Shop")}
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -60,5 +60,16 @@
     "onboardingComplete": true,
     "city": "Rudolstadt",
     "practice": "Heine Park"
+  },
+  "fac-user-robert-linke": {
+    "facilitatorId": "fac-user-robert-linke",
+    "name": "Robert Linke",
+    "email": "robert.linke@me.com",
+    "claimedAt": "2026-11-29T16:30:01.275Z",
+    "calendarActive": true,
+    "calendarUnlocked": true,
+    "sourceUrl": "https://heybotti.com",
+    "city": "Paramytha Limassol",
+    "category": "Breathwork"
   }
 }

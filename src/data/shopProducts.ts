@@ -46,7 +46,67 @@ function p(
   };
 }
 
+function powerupProduct(
+  id: string,
+  handle: string,
+  title: string,
+  description: string,
+  price: string,
+  image: string
+): ShopifyProduct {
+  return {
+    node: {
+      id: `gid://orive/PowerUp/${id}`,
+      title,
+      description,
+      handle,
+      priceRange: { minVariantPrice: { amount: price, currencyCode: "EUR" } },
+      images: { edges: [{ node: { url: `${image}?v=pu1`, altText: title } }] },
+      variants: {
+        edges: [
+          {
+            node: {
+              id: `gid://orive/PowerUpVariant/${id}`,
+              title: "Einmalig inkl. 19 % MwSt.",
+              price: { amount: price, currencyCode: "EUR" },
+              availableForSale: true,
+              selectedOptions: [{ name: "Title", value: "Default" }],
+            },
+          },
+        ],
+      },
+      options: [{ name: "Title", values: ["Default"] }],
+    },
+  };
+}
+
 export const fallbackShopProducts: ShopifyProduct[] = [
+  // ── ORIVE Facilitator PowerUps ──
+  powerupProduct(
+    "pu-qr-kit",
+    "powerup-studio-qr-kit",
+    "Studio-QR-Kit (10 Stück)",
+    "10 QR-Aufkleber & Tischaufsteller für dein Studio. Gäste scannen vor Ort und buchen ihren nächsten Termin direkt auf ORIVE. Einmalig bezahlt inkl. 19 % MwSt., kein Abo.",
+    "39.00",
+    "/products/powerup-qr-kit.jpg"
+  ),
+  powerupProduct(
+    "pu-profile-setup",
+    "powerup-profil-angebots-setup",
+    "Profil- & Angebots-Setup",
+    "Wir übernehmen alles: Profil-Texte, Bildoptimierung, Stripe-Anbindung und 3 buchbare Angebote – schlüsselfertig in 48 Stunden. Einmalig bezahlt inkl. 19 % MwSt., umgesetzt von unserem ORIVE-Team.",
+    "399.00",
+    "/products/powerup-profile-setup.jpg"
+  ),
+  powerupProduct(
+    "pu-retreat-launch",
+    "powerup-retreat-launch-paket",
+    "Retreat-Launch-Paket",
+    "Dedizierte Retreat-Seite auf ORIVE, Ratenzahlung, Warteliste und ein gezielter Start-Push an interessierte Suchende. Einmalig bezahlt inkl. 19 % MwSt., umgesetzt von unserem ORIVE-Team.",
+    "499.00",
+    "/products/powerup-retreat-launch.jpg"
+  ),
+
   // ── Yoga & Movement ──
   p("1", "premium-yoga-mat", "Premium Cork Yoga Mat", "Eco-friendly cork surface with natural rubber base. Non-slip, antimicrobial, and beautifully crafted for daily practice. 183 cm × 66 cm × 5 mm.", "89.00", "/products/yoga-mat.png", "yoga"),
   p("2", "yoga-block-set", "Bamboo Yoga Block Set (2 pcs)", "Sustainably harvested bamboo blocks that provide solid support for all levels. Rounded edges for comfort. Ideal for deepening stretches and alignment.", "34.00", "/products/yoga-blocks.png", "yoga"),

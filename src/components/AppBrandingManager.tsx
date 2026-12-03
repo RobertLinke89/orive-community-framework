@@ -19,6 +19,7 @@ function getRouteTitle(pathname: string): string | null {
   if (pathname === "/") return "ORIVE";
   if (pathname.startsWith("/auth")) return "Sign in";
   if (pathname.startsWith("/reset-password")) return "Reset password";
+  if (pathname.startsWith("/entdecken")) return "Entdecken";
   if (pathname.startsWith("/marketplace")) return "Marketplace";
   if (pathname.startsWith("/session/")) return "Session";
   if (pathname.startsWith("/event/")) return "Event";
@@ -64,6 +65,9 @@ function getRouteDescription(pathname: string): string | null {
   // Marketing / discovery (SEO-oriented)
   if (pathname === "/") {
     return "Holistic wellbeing sessions in virtual and in-person formats — book 1:1 or group experiences.";
+  }
+  if (pathname.startsWith("/entdecken")) {
+    return "Entdecke Sessions, Events, Retreats und über 27.000 Facilitators in ganz Europa.";
   }
   if (pathname.startsWith("/marketplace")) {
     return "Discover professional wellbeing facilitators, sessions, and events for your transformation journey.";

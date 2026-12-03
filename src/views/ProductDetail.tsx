@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Loader2, ExternalLink } from "lucide-react";
+import { Loader2, ExternalLink, ArrowRight } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { DetailBreadcrumb } from "@/components/DetailBreadcrumb";
 import { CartDrawer } from "@/components/CartDrawer";
@@ -12,6 +12,7 @@ import { ShopImageStage } from "@/components/ShopImageStage";
 import { ShopProductCard } from "@/components/ShopProductCard";
 import { ShopProductStory } from "@/components/ShopProductStory";
 import { ShopBuyBoxTrust } from "@/components/ShopBuyBoxTrust";
+import { PowerUpCheckoutModal, type PowerUpOrderSelection } from "@/components/ShopPowerUpsSection";
 import { shopStoryOf } from "@/data/shopProductCopy";
 import { offersForHandle, withAffiliateParams } from "@/data/shopExternalOffers";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import {
   extractShopFacts,
   formatShopPrice,
   pickRelatedProducts,
+  powerupSkuOf,
   shopCategoryLabel,
   shopCategoryOf,
 } from "@/lib/shopDisplay";
@@ -40,8 +42,21 @@ export default function ProductDetail() {
   const [quantity, setQuantity] = useState(1);
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(0);
   const [paymentMethods, setPaymentMethods] = useState<string[]>([]);
+  const [selectedPowerUp, setSelectedPowerUp] = useState<PowerUpOrderSelection | null>(null);
   const addItem = useCartStore((state) => state.addItem);
   const { createCheckout, isLoading: checkoutLoading } = useCartStore();
+
+  const openPowerUp = (item: ShopifyProduct) => {
+    const sku = powerupSkuOf(item);
+    if (!sku) return;
+    const p = item.node.priceRange.minVariantPrice;
+    const formatted = formatShopPrice(p.amount, p.currencyCode, isDe ? "de-DE" : "en-IE");
+    setSelectedPowerUp({
+      itemId: sku,
+      title: item.node.title,
+      priceLabel: `${formatted} (${copy("einmalig, inkl. MwSt.", "one-time, incl. VAT")})`,
+    });
+  };
 
   useEffect(() => {
     const loadProduct = async () => {
@@ -144,6 +159,7 @@ export default function ProductDetail() {
   const story = shopStoryOf(product, isDe);
   const externalOffers = offersForHandle(product.node.handle);
   const hasExternalOffers = externalOffers.length > 0;
+  const powerupSku = powerupSkuOf(product);
   const hasVariants = product.node.options.length > 0 && product.node.options[0].values.length > 1;
   const details = [
     category ? { label: copy("Kategorie", "Category"), value: shopCategoryLabel(category, isDe) } : null,
@@ -155,14 +171,32 @@ export default function ProductDetail() {
     <div className="rounded-lg border border-slate-300 bg-white p-4 dark:border-white/15 dark:bg-[#02182B]">
       <p className="text-[28px] font-medium leading-none tracking-tight text-slate-900 dark:text-white">{priceLabel}</p>
       <p className={`mt-3 text-sm font-semibold ${inStock ? "text-[#007600] dark:text-emerald-400" : "text-slate-400"}`}>
-        {inStock
-          ? hasExternalOffers
-            ? copy("Bei Partnern verfügbar", "Available from partners")
-            : copy("Auf Lager", "In stock")
-          : copy("Nicht verfügbar", "Unavailable")}
+        {powerupSku
+          ? copy("ORIVE PowerUp · Einmalig", "ORIVE PowerUp · One-time")
+          : inStock
+            ? hasExternalOffers
+              ? copy("Bei Partnern verfügbar", "Available from partners")
+              : copy("Auf Lager", "In stock")
+            : copy("Nicht verfügbar", "Unavailable")}
       </p>
 
-      {hasExternalOffers ? (
+      {powerupSku ? (
+        <div className="mt-4 space-y-3">
+          <Button
+            onClick={() => openPowerUp(product)}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#00CDAC] text-sm font-semibold text-white hover:bg-[#02AAB0]"
+          >
+            {copy("Jetzt buchen", "Book now")}
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+          <p className="text-[11px] leading-relaxed text-slate-500 dark:text-white/50">
+            {copy(
+              "Kein Abo. Einmalig bezahlt inkl. 19 % MwSt., umgesetzt von unserem ORIVE-Team.",
+              "No subscription. One-time payment incl. 19% VAT, delivered by our ORIVE team."
+            )}
+          </p>
+        </div>
+      ) : hasExternalOffers ? (
         <div className="mt-4 space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-white/45">
             {copy("Bei Händlern kaufen", "Buy from retailers")}
@@ -360,6 +394,7 @@ export default function ProductDetail() {
                     key={item.node.id}
                     product={item}
                     isDe={isDe}
+                    onBookPowerUp={openPowerUp}
                     onAdd={(related) => {
                       const variant = related.node.variants.edges[0]?.node;
                       if (!variant) return;
@@ -384,31 +419,38 @@ export default function ProductDetail() {
         <OfferingStickyCta
           price={priceLabel}
           note={
-            hasExternalOffers
-              ? copy("Bei Partnern verfügbar", "Available from partners")
-              : inStock
-                ? copy("Auf Lager", "In stock")
-                : copy("Nicht verfügbar", "Unavailable")
+            powerupSku
+              ? copy("ORIVE PowerUp · Einmalig", "ORIVE PowerUp · One-time")
+              : hasExternalOffers
+                ? copy("Bei Partnern verfügbar", "Available from partners")
+                : inStock
+                  ? copy("Auf Lager", "In stock")
+                  : copy("Nicht verfügbar", "Unavailable")
           }
           actionLabel={
-            hasExternalOffers
-              ? copy(`Bei ${externalOffers[0].retailer}`, `Shop ${externalOffers[0].retailer}`)
-              : copy("In den Warenkorb", "Add to cart")
+            powerupSku
+              ? copy("Jetzt buchen", "Book now")
+              : hasExternalOffers
+                ? copy(`Bei ${externalOffers[0].retailer}`, `Shop ${externalOffers[0].retailer}`)
+                : copy("In den Warenkorb", "Add to cart")
           }
           onClick={
-            hasExternalOffers
-              ? () =>
-                  window.open(
-                    withAffiliateParams(externalOffers[0].url, externalOffers[0].retailerKey),
-                    "_blank",
-                    "noopener,noreferrer"
-                  )
-              : inStock
-                ? () => addToCart()
-                : undefined
+            powerupSku
+              ? () => openPowerUp(product)
+              : hasExternalOffers
+                ? () =>
+                    window.open(
+                      withAffiliateParams(externalOffers[0].url, externalOffers[0].retailerKey),
+                      "_blank",
+                      "noopener,noreferrer"
+                    )
+                : inStock
+                  ? () => addToCart()
+                  : undefined
           }
         />
       </div>
+      <PowerUpCheckoutModal selected={selectedPowerUp} onClose={() => setSelectedPowerUp(null)} />
     </Layout>
   );
 }

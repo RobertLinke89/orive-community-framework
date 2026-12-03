@@ -39,11 +39,11 @@ export default function ForFacilitators() {
         {/* ========================================================================= */}
         <section className="relative pt-24 pb-32 sm:pt-36 sm:pb-48 overflow-hidden border-b border-slate-200/80 dark:border-white/10">
           <img
-            src="/for-facilitators-hero.png"
+            src="/for-facilitators-hero.jpg?v=real1"
             alt=""
             className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/70 via-white/78 to-background pointer-events-none dark:from-[#01223F]/88 dark:via-[#01223F]/92 dark:to-background" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/65 via-white/75 to-background pointer-events-none dark:from-[#01223F]/75 dark:via-[#01223F]/82 dark:to-background" />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-8 text-center flex flex-col items-center">
             
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#01223F] dark:text-white leading-[1.08] mb-8 max-w-4xl [filter:drop-shadow(0_0_12px_rgba(255,255,255,0.95))_drop-shadow(0_0_3px_white)] dark:[filter:none]">
@@ -72,12 +72,19 @@ export default function ForFacilitators() {
               {copy("Künstliche Intelligenz, Hyper-Digitalisierung und ständige Reizüberflutung verändern die menschliche Psyche fundamental. Menschen sehnen sich nicht nach noch mehr Technologie — sie suchen nach echter somatischer Erdung, Atem, Klang und menschlichem Frieden.", "Artificial intelligence, hyper-digitalization, and perpetual sensory overload are fundamentally transforming human needs. People don't yearn for more screens — they seek somatic grounding, breath, sound, and true human peace.")}
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/auth?mode=facilitator"
                 className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#00CDAC] hover:bg-[#02AAB0] text-white text-sm font-semibold tracking-normal shadow-sm shadow-[#00CDAC]/25 transition-colors"
               >
                 {copy("Kostenlos starten", "Get started free")}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/orive-dezk"
+                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full border border-[#00CDAC]/50 bg-[#00CDAC]/12 text-[#017F80] dark:text-[#00CDAC] text-sm font-semibold tracking-normal backdrop-blur-md hover:bg-[#00CDAC] hover:text-white dark:hover:text-[#01223F] transition-colors"
+              >
+                {copy("ORIVE dezk entdecken", "Explore ORIVE dezk")}
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
@@ -94,14 +101,26 @@ export default function ForFacilitators() {
                 <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">0 €</div>
                 <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("bis 10 Buchungen/Monat · 0 % Provision", "up to 10 bookings/mo · 0% commission")}</div>
               </div>
-              <div>
+              <Link
+                href="/orive-dezk"
+                className="group block rounded-xl transition-opacity hover:opacity-90"
+              >
                 <div className="text-2xl sm:text-3xl font-extrabold text-[#00CDAC]">29 € / Mo.</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("dezk Pro · unbegrenzte Buchungen", "dezk Pro · unlimited bookings")}</div>
-              </div>
-              <div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1 inline-flex items-center gap-1 group-hover:text-[#00CDAC] transition-colors">
+                  {copy("ORIVE dezk Pro · unbegrenzte Buchungen", "ORIVE dezk Pro · unlimited bookings")}
+                  <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </Link>
+              <Link
+                href="/shop?cat=powerups"
+                className="group block rounded-xl transition-opacity hover:opacity-90"
+              >
                 <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">{copy("ab 39 €", "from €39")}</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("Reichweiten-Boosts & PowerUps", "Reach boosts & PowerUps")}</div>
-              </div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1 inline-flex items-center gap-1 group-hover:text-[#00CDAC] transition-colors">
+                  {copy("ORIVE Shop & PowerUps", "ORIVE Shop & PowerUps")}
+                  <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </Link>
             </div>
 
           </div>
@@ -211,6 +230,98 @@ export default function ForFacilitators() {
 
 
         {/* ========================================================================= */}
+        {/* 1b. EUROPEAN COMPANY FORMATION (HIGHLIGHT)                                */}
+        {/* ========================================================================= */}
+        <section id="formation" className="relative py-20 sm:py-28 border-b border-slate-200/80 dark:border-white/10 overflow-hidden bg-gradient-to-br from-[#01223F] via-[#02304f] to-[#017F80] text-white">
+          <div aria-hidden className="pointer-events-none absolute -top-32 -right-24 w-[28rem] h-[28rem] rounded-full bg-[#00CDAC]/25 blur-3xl" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-24 w-[26rem] h-[26rem] rounded-full bg-[#00CDAC]/10 blur-3xl" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+              <div className="lg:col-span-6 order-2 lg:order-1">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#00CDAC]/50 bg-[#00CDAC]/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00CDAC]">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden />
+                  {copy("Highlight · Firmengründung", "Highlight · Company Formation")}
+                </span>
+                <h2 className="mt-5 text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-white">
+                  {copy("Europäische Firmengründung", "European Company Formation")}
+                </h2>
+                <p className="mt-5 max-w-[34rem] text-[17px] leading-[1.7] text-white/80">
+                  {copy(
+                    "Professionelle Unternehmensgründung in Europas führenden Rechtsräumen — damit dein Angebot von Tag eins rechtlich steht. Von der Rechtsform bis zur laufenden Compliance.",
+                    "Professional business setup across Europe's leading jurisdictions — so your practice is structured for success from day one, from legal form to ongoing compliance."
+                  )}
+                </p>
+
+                <ul className="mt-8 space-y-4">
+                  {[
+                    {
+                      icon: Building2,
+                      title: copy("Multi-Jurisdiktion", "Multi-Jurisdiction"),
+                      body: copy("Deutschland, Österreich, Spanien, Portugal, Niederlande und mehr.", "Germany, Austria, Spain, Portugal, Netherlands, and more."),
+                    },
+                    {
+                      icon: FileCheck,
+                      title: copy("Vollständige Dokumentation", "Full Documentation"),
+                      body: copy("Rechtsdokumente, Satzung und Registrierungsunterstützung.", "Legal documents, articles of association, and registration support."),
+                    },
+                    {
+                      icon: Shield,
+                      title: copy("Compliance-ready", "Compliance Ready"),
+                      body: copy("Steuerliche Strukturierung und laufende rechtliche Begleitung.", "Tax structuring, regulatory compliance, and ongoing legal support."),
+                    },
+                  ].map((item) => (
+                    <li key={item.title} className="flex items-start gap-4">
+                      <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20">
+                        <item.icon className="w-5 h-5 text-[#00CDAC]" strokeWidth={1.6} aria-hidden />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-base font-semibold text-white">{item.title}</h3>
+                        <p className="mt-0.5 text-sm leading-relaxed text-white/70">{item.body}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-10 flex">
+                  <Link
+                    href="/formation"
+                    className="inline-flex items-center justify-center gap-2 h-12 px-8 whitespace-nowrap rounded-full bg-[#00CDAC] text-[#01223F] text-sm font-semibold shadow-[0_8px_30px_rgba(0,205,172,0.35)] hover:bg-white transition-colors"
+                  >
+                    {copy("Firmengründung starten", "Start Your Formation")}
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 order-1 lg:order-2">
+                <div className="relative">
+                  <div aria-hidden className="absolute -inset-3 rounded-[2rem] bg-gradient-to-tr from-[#00CDAC]/60 to-transparent blur-xl opacity-60" />
+                  <div className="relative overflow-hidden rounded-3xl ring-1 ring-white/25 shadow-2xl shadow-black/40">
+                    <picture>
+                      <source srcSet="/formation-hero.webp" type="image/webp" />
+                      <img
+                        src="/formation-hero.jpg"
+                        alt={copy("Gründerin beim Start ihres Unternehmens", "Founder starting her business")}
+                        loading="lazy"
+                        className="w-full h-64 sm:h-80 lg:h-[26rem] object-cover"
+                      />
+                    </picture>
+                    <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#01223F]/70 via-transparent to-transparent" />
+                    <div className="absolute bottom-4 left-4 right-4 flex flex-wrap gap-2">
+                      {["DE", "AT", "ES", "PT", "NL"].map((c) => (
+                        <span key={c} className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold tracking-wider text-[#01223F]">{c}</span>
+                      ))}
+                      <span className="rounded-full bg-[#00CDAC] px-3 py-1 text-[11px] font-bold tracking-wider text-[#01223F]">+ {copy("mehr", "more")}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        {/* ========================================================================= */}
         {/* 2. STORYLINE CHAPTER 1: THE MARKET SHIFT                                  */}
         {/* ========================================================================= */}
         <section id="story" className="py-20 sm:py-28 border-b border-slate-200/80 dark:border-white/10">
@@ -239,10 +350,10 @@ export default function ForFacilitators() {
 
             <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
-                { src: "/facilitators/motif-cold.jpg", alt: "Cold water at a stone basin" },
-                { src: "/facilitators/motif-sound.jpg", alt: "A singing bowl on linen" },
-                { src: "/facilitators/motif-still.jpg", alt: "Sitting by a window" },
-                { src: "/facilitators/motif-forest.jpg", alt: "A hand on a beech trunk" },
+                { src: "/facilitators/motif-cold.jpg?v=real1", alt: "Winter cold plunge in icy water" },
+                { src: "/facilitators/motif-sound.jpg?v=real1", alt: "Playing a Tibetan singing bowl with incense" },
+                { src: "/facilitators/motif-still.jpg?v=real1", alt: "Meditation silhouette in golden morning light" },
+                { src: "/facilitators/motif-forest.jpg?v=real1", alt: "Walking through a misty sunlit forest" },
               ].map((img) => (
                 <figure key={img.src} className="overflow-hidden rounded-xl bg-slate-100 aspect-[4/3]">
                   <img src={img.src} alt={img.alt} className="w-full h-full object-cover" />
@@ -279,10 +390,10 @@ export default function ForFacilitators() {
 
             <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
-                { src: "/facilitators/motif-circle.jpg", alt: "Four people seated together" },
-                { src: "/facilitators/motif-cacao.jpg", alt: "Hands around a cup of cacao" },
-                { src: "/facilitators/motif-breath.jpg", alt: "Two people breathing together" },
-                { src: "/facilitators/motif-morning.jpg", alt: "A stretch by an open window" },
+                { src: "/facilitators/motif-circle.jpg?v=real1", alt: "Group resting together on yoga mats" },
+                { src: "/facilitators/motif-cacao.jpg?v=real1", alt: "Ceremonial ceramic cup and teapot on wooden tray" },
+                { src: "/facilitators/motif-breath.jpg?v=real1", alt: "Mindful breathwork and movement in a studio" },
+                { src: "/facilitators/motif-morning.jpg?v=real1", alt: "Morning yoga stretch by a sunlit window" },
               ].map((img) => (
                 <figure key={img.src} className="overflow-hidden rounded-xl bg-slate-100 aspect-[4/3]">
                   <img src={img.src} alt={img.alt} className="w-full h-full object-cover" />
@@ -296,8 +407,78 @@ export default function ForFacilitators() {
         {/* ========================================================================= */}
         {/* 4. STORYLINE CHAPTER 3: DAS WERKZEUG (ORIVE DEZK)                        */}
         {/* ========================================================================= */}
-        <section className="py-16 sm:py-24 border-b border-slate-200/80 dark:border-white/10">
+        <section id="dezk" className="py-20 sm:py-28 border-b border-slate-200/80 dark:border-white/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-8">
+            {/* Flagship ORIVE dezk Spotlight Header */}
+            <div className="mb-10 sm:mb-14 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+              <div className="max-w-3xl">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC] mb-3">
+                  {copy("KAPITEL 03 · DEIN BETRIEBSSYSTEM", "CHAPTER 03 · YOUR OPERATING SYSTEM")}
+                </p>
+                <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#01223F] dark:text-white leading-[1.08]">
+                  <span className="bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] bg-clip-text text-transparent">
+                    ORIVE dezk
+                  </span>{" "}
+                  {copy("— dein gesamtes Business an einem Ort.", "— your entire practice in one place.")}
+                </h2>
+                <p className="mt-4 text-base sm:text-lg text-slate-600 dark:text-white/65 leading-relaxed">
+                  {copy(
+                    "Schluss mit fünf verschiedenen Tools für Kalender, Zahlungen, Teilnehmerlisten und Nachrichten. ORIVE dezk verbindet deinen Workspace direkt mit dem Marktplatz — damit du dich voll auf deine Räume konzentrieren kannst.",
+                    "No more juggling five tools for calendars, payments, attendee lists, and messages. ORIVE dezk connects your workspace directly to the marketplace — so you can stay fully present in your sessions."
+                  )}
+                </p>
+              </div>
+              <div className="shrink-0">
+                <Link
+                  href="/orive-dezk"
+                  className="group inline-flex items-center gap-2 rounded-full bg-[#00CDAC] px-6 py-3 text-sm font-bold text-white shadow-sm shadow-[#00CDAC]/25 transition hover:bg-[#02AAB0]"
+                >
+                  {copy("Alle ORIVE dezk Features ansehen", "Explore all ORIVE dezk features")}
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </div>
+            </div>
+
+            {/* 4-Pillar Quick Feature Strip */}
+            <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                {
+                  kicker: "01",
+                  title: copy("Kalender & Buchungen", "Calendar & bookings"),
+                  body: copy("1:1, Gruppen, Events & Retreats zentral in einem Kalender.", "1:1, groups, events & retreats in one unified calendar."),
+                },
+                {
+                  kicker: "02",
+                  title: copy("0 % Provision · Stripe", "0% commission · Stripe"),
+                  body: copy("Direkte Auszahlung auf dein Konto – bis 10 Buchungen/Monat gratis.", "Direct payouts to your bank — free up to 10 bookings/month."),
+                },
+                {
+                  kicker: "03",
+                  title: copy("Gäste-CRM & Intake", "Guest CRM & intake"),
+                  body: copy("Teilnehmer, Wartelisten, Stornos und Intake-Notizen auf einen Blick.", "Guests, waitlists, cancellations, and intake notes at a glance."),
+                },
+                {
+                  kicker: "04",
+                  title: copy("Team & KI-Workflows", "Team & AI workflows"),
+                  body: copy("Automatische Erinnerungen, WhatsApp-Assistent und Team-Zugänge.", "Automated reminders, WhatsApp assistant, and team access."),
+                },
+              ].map((item) => (
+                <Link
+                  key={item.kicker}
+                  href="/orive-dezk"
+                  className="group rounded-2xl border border-slate-200/80 bg-white p-5 transition-all hover:border-[#00CDAC]/50 hover:shadow-sm dark:border-white/10 dark:bg-[#02182B] dark:hover:border-[#00CDAC]/45"
+                >
+                  <p className="text-[11px] font-bold tracking-[0.16em] text-[#00CDAC]">{item.kicker}</p>
+                  <h3 className="mt-2 text-sm font-bold text-[#01223F] dark:text-white group-hover:text-[#017F80] dark:group-hover:text-[#00CDAC] transition-colors">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-white/60">
+                    {item.body}
+                  </p>
+                </Link>
+              ))}
+            </div>
+
             <div className="grid grid-cols-1 gap-2 sm:gap-2.5">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-2.5">
                 <div className="relative min-h-[380px] lg:min-h-[560px] rounded-2xl overflow-hidden bg-[#01223F] flex flex-col justify-between p-8 sm:p-12">
@@ -350,6 +531,15 @@ export default function ForFacilitators() {
                     <p className="mt-5 text-sm text-white/60 max-w-[20rem] leading-relaxed">
                       {copy("Alles im dezk: Workspace planen, Angebot anlegen, Termine führen, Gäste und Intake sehen, Auszahlung über Stripe.", "Everything in dezk: plan in Workspace, list offerings, run dates, see guests and intake, get paid through Stripe.")}
                     </p>
+                    <div className="mt-6">
+                      <Link
+                        href="/orive-dezk"
+                        className="group inline-flex items-center gap-2 rounded-full border border-[#00CDAC]/45 bg-[#00CDAC]/15 px-5 py-2.5 text-xs font-bold text-[#00CDAC] transition-all hover:bg-[#00CDAC] hover:text-[#01223F] sm:text-sm"
+                      >
+                        {copy("ORIVE dezk im Detail ansehen", "Explore ORIVE dezk in detail")}
+                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
 
@@ -400,28 +590,28 @@ export default function ForFacilitators() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-2.5">
                 {([
                   {
-                    src: "/facilitators/motif-format-private.jpg",
+                    src: "/facilitators/motif-format-private.jpg?v=real1",
                     alt: copy("Einzelsession mit Facilitator und Suchender", "Private session with facilitator and seeker"),
                     kicker: copy("F¹ · Einzelsession", "F¹ · Private session"),
                     title: copy("Die Stunde gehört einer Person.", "The hour belongs to one person."),
                     body: copy("1:1 liegt im selben Kalender wie Gruppe, Event und Retreat.", "1:1 sits in the same calendar as group, event and retreat."),
                   },
                   {
-                    src: "/facilitators/motif-format-group.jpg",
+                    src: "/facilitators/motif-format-group.jpg?v=real1",
                     alt: copy("Kleine Gruppenrunde im Studio", "Small group circle in a studio"),
                     kicker: copy("F² · Gruppe", "F² · Group"),
                     title: copy("Der Raum ist vorbereitet. Der Termin stand fest.", "The room is ready. The time was already set."),
                     body: copy("Buchungen landen im Kalender. Du bereitest den Raum vor, nicht den Chat.", "Bookings land in the calendar. You prepare the room, not the inbox."),
                   },
                   {
-                    src: "/facilitators/motif-format-event.jpg",
+                    src: "/facilitators/motif-format-event.jpg?v=real1",
                     alt: copy("Abend-Event mit Klangschalen und vielen Gästen", "Evening event with singing bowls and many guests"),
                     kicker: copy("F³ · Event", "F³ · Event"),
                     title: copy("Ein Termin. Viele Plätze.", "One date. Many seats."),
                     body: copy("Kapazität, Warteliste und Zahlung laufen über denselben Slot.", "Capacity, waitlist and payment run through the same slot."),
                   },
                   {
-                    src: "/facilitators/motif-format-retreat.jpg",
+                    src: "/facilitators/motif-format-retreat.jpg?v=real1",
                     alt: copy("Retreat-Gruppe im Freien am See", "Retreat group outdoors by a lake"),
                     kicker: copy("F⁴ · Retreat", "F⁴ · Retreat"),
                     title: copy("Mehrere Tage. Ein Angebot.", "Several days. One offering."),
@@ -468,103 +658,7 @@ export default function ForFacilitators() {
         </section>
 
 
-        {/* ========================================================================= */}
-        {/* 4b. EUROPEAN COMPANY FORMATION                                            */}
-        {/* ========================================================================= */}
-        <section id="formation" className="py-20 sm:py-28 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-[#02182B]/60">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
-              {copy("Formation", "Formation")}
-            </p>
-            <h2 className="mt-4 max-w-[18ch] text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#01223F] dark:text-white">
-              {copy("Europäische Firmengründung", "European Company Formation")}
-            </h2>
-            <p className="mt-6 max-w-[40rem] text-[17px] leading-[1.7] text-slate-600 dark:text-slate-300">
-              {copy(
-                "Professionelle Unternehmensgründung in Europas führenden Rechtsräumen — damit dein Angebot von Tag eins rechtlich steht.",
-                "Professional business setup across Europe's leading jurisdictions — so your practice is structured for success from day one."
-              )}
-            </p>
 
-            <p className="mt-8 max-w-[46rem] text-[17px] leading-[1.7] text-slate-600 dark:text-slate-300">
-              {copy(
-                "Eine legale Struktur ist die Grundlage deiner unternehmerischen Reise. Wir begleiten die Gründung in zentralen europäischen Märkten — von der Rechtsform bis zur laufenden Compliance.",
-                "Establishing a legal entity is the foundation of your entrepreneurial journey. We provide comprehensive company formation across key European markets, ensuring your business is structured for success from day one."
-              )}
-            </p>
-
-            <ol className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-px bg-slate-200/80 dark:bg-white/10 border border-slate-200/80 dark:border-white/10">
-              {[
-                {
-                  n: "01",
-                  icon: Building2,
-                  title: copy("Multi-Jurisdiktion", "Multi-Jurisdiction"),
-                  body: copy(
-                    "Firmengründung in Deutschland, Österreich, Spanien, Portugal, den Niederlanden und weiteren Ländern.",
-                    "Company formation in Germany, Austria, Spain, Portugal, Netherlands, and more."
-                  ),
-                },
-                {
-                  n: "02",
-                  icon: FileCheck,
-                  title: copy("Vollständige Dokumentation", "Full Documentation"),
-                  body: copy(
-                    "Komplette Rechtsdokumente, Satzung und Registrierungsunterstützung.",
-                    "Complete legal documentation, articles of association, and registration support."
-                  ),
-                },
-                {
-                  n: "03",
-                  icon: Shield,
-                  title: copy("Compliance-ready", "Compliance Ready"),
-                  body: copy(
-                    "Steuerliche Strukturierung, regulatorische Compliance und laufende rechtliche Begleitung.",
-                    "Tax optimization, regulatory compliance, and ongoing legal support."
-                  ),
-                },
-              ].map((item) => (
-                <li
-                  key={item.n}
-                  className="group bg-background p-6 sm:p-8 transition-colors hover:bg-[#F7F7F7] dark:hover:bg-[#02182B]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#017F80] dark:text-[#00CDAC]">
-                      {item.n}
-                    </span>
-                    <item.icon
-                      className="w-5 h-5 text-[#01223F]/45 dark:text-white/45 group-hover:text-[#00CDAC] transition-colors"
-                      strokeWidth={1.5}
-                      aria-hidden
-                    />
-                  </div>
-                  <h3 className="mt-5 text-xl font-semibold tracking-tight text-[#01223F] dark:text-white">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    {item.body}
-                  </p>
-                </li>
-              ))}
-            </ol>
-
-            <p className="mt-10 max-w-[46rem] text-[17px] leading-[1.7] text-slate-600 dark:text-slate-300">
-              {copy(
-                "Unser Prozess verbindet rechtliche Expertise mit digitaler Abwicklung — von Einzelunternehmen bis GmbH. Du baust dein Angebot; wir kümmern uns um die Komplexität.",
-                "Our streamlined process combines legal expertise with modern technology. From sole proprietorships to GmbH structures, we handle the complexities while you focus on building your vision."
-              )}
-            </p>
-
-            <div className="mt-10">
-              <Link
-                href="/formation"
-                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#01223F] dark:bg-white text-white dark:text-[#01223F] text-sm font-semibold hover:bg-[#017F80] dark:hover:bg-[#00CDAC] transition-colors"
-              >
-                {copy("Firmengründung starten", "Start Your Formation")}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
 
 
         {/* ========================================================================= */}
@@ -599,10 +693,11 @@ export default function ForFacilitators() {
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                href="/marketplace"
+                href="/orive-dezk"
                 className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-white text-[#01223F] text-sm font-semibold tracking-normal hover:bg-slate-100 transition-colors"
               >
-                {copy("Marketplace ansehen", "Explore marketplace")}
+                {copy("ORIVE dezk entdecken", "Explore ORIVE dezk")}
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 

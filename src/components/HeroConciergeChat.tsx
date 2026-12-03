@@ -1,9 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUp } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { getAnonClientToken } from "@/lib/anonClientToken";
 
@@ -29,17 +28,25 @@ export function HeroDirectoryBadge() {
   }, []);
 
   return (
-    <div className="mb-3 flex justify-center sm:mb-4 lg:mb-5">
-      <Link
-        href="/facilitators"
-        data-testid="hero-directory-cta"
-        className="group inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] px-4 py-1.5 text-xs font-bold text-white shadow-sm shadow-[#00CDAC]/25 transition hover:brightness-105 sm:px-5 sm:py-2 sm:text-sm"
+    <div className="mb-3 flex justify-center sm:mb-3.5 lg:mb-4">
+      <span
+        data-testid="hero-directory-badge"
+        className="inline-flex items-center gap-2 rounded-full border border-[#00CDAC]/45 bg-[#00CDAC]/[0.08] px-3.5 py-1 text-[11px] font-semibold tracking-tight text-[#017F80] backdrop-blur-md dark:border-[#00CDAC]/50 dark:bg-[#00CDAC]/[0.08] dark:text-[#00CDAC] sm:px-4 sm:py-1.5 sm:text-xs"
       >
+        <span
+          aria-hidden
+          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#00CDAC] shadow-[0_0_8px_rgba(0,205,172,0.8)]"
+        />
         {dirTotal
-          ? copy(`Alle ${dirTotal.toLocaleString("de-DE")} Facilitators entdecken`, `Discover all ${dirTotal.toLocaleString("en-GB")} facilitators`)
-          : copy("Alle Facilitators entdecken", "Discover all facilitators")}
-        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-      </Link>
+          ? copy(
+              `${dirTotal.toLocaleString("de-DE")} Facilitators · 32 Länder in Europa`,
+              `${dirTotal.toLocaleString("en-GB")} facilitators · 32 countries across Europe`
+            )
+          : copy(
+              "Über 27.000 Facilitators · 32 Länder in Europa",
+              "Over 27,000 facilitators · 32 countries across Europe"
+            )}
+      </span>
     </div>
   );
 }
@@ -93,7 +100,7 @@ export function HeroConciergeChat() {
         </div>
       </form>
 
-      <div className="mt-2.5 hidden lg:mt-5 lg:flex flex-nowrap items-center justify-center gap-2 overflow-x-auto px-1 no-scrollbar">
+      <div className="mt-2.5 hidden lg:mt-3.5 lg:flex flex-nowrap items-center justify-center gap-2 overflow-x-auto px-1 no-scrollbar">
         {chips.map((chip) => (
           <button
             key={chip}

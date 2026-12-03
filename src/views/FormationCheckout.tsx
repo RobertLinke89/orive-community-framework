@@ -685,6 +685,28 @@ export default function FormationCheckout() {
                           value={form.activity_description}
                           onChange={(e) => setForm({ ...form, activity_description: e.target.value })}
                         />
+                        {/* Smart contextual upgrade hint when mixed/borderline activity detected on free Starter tier */}
+                        {tier === "basic" &&
+                          /(retreat|produkt|shop|verkauf|online|kurs|therap|heil|handel|gastro)/i.test(form.activity_description) && (
+                            <div className="p-3.5 rounded-xl border border-[#017F80]/30 bg-[#017F80]/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                              <div className="text-[#01223F] dark:text-slate-200">
+                                <span className="font-semibold text-[#017F80] dark:text-[#00CDAC]">Grenzbereich erkannt: </span>
+                                Kombinationen aus Retreats, Kursen oder Verkauf berühren oft Freiberufler (§ 18 EStG) vs. Gewerbe (§ 14 GewO).
+                              </div>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setTier("professional");
+                                  toast.success("Auf Professional (€79 inkl. HITL-Prüfung) gewechselt.");
+                                }}
+                                className="h-8 text-[11px] border-[#017F80] text-[#017F80] hover:bg-[#017F80] hover:text-white shrink-0"
+                              >
+                                HITL-Prüfung hinzufügen (€79)
+                              </Button>
+                            </div>
+                          )}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           <div>
                             <Label className="text-[11px] text-slate-400">Beginn *</Label>

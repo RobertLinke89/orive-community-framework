@@ -37,7 +37,7 @@ export function CategoryFacilitators({ categoryId, label, de, city, limit = 6, c
   }, [key]);
 
   if (cats === null || !data || !data.cards.length) return null;
-  const href = `/facilitators?${new URLSearchParams({ ...(cats.length ? { cat: cats[0] } : {}), ...(city ? { city } : {}) })}`.replace(/\?$/, "");
+  const href = `/?${new URLSearchParams({ tab: "facilitators", ...(cats.length ? { cat: cats[0] } : {}), ...(city ? { city } : {}) })}`;
   const title = cats.length
     ? (de ? `Facilitators in dieser Kategorie${label ? `: ${label}` : ""}` : `Facilitators in this category${label ? `: ${label}` : ""}`)
     : (de ? "Facilitators entdecken" : "Discover facilitators");

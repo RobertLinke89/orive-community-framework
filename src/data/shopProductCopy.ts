@@ -14,6 +14,48 @@ function t(de: string, en: string): LangText {
 }
 
 const COPY: Record<string, ShopProductStory> = {
+  "powerup-studio-qr-kit": {
+    about: t(
+      "Das Studio-QR-Kit bringt deine Vor-Ort-Gäste direkt auf dein ORIVE-Profil und in deinen Buchungskalender. Enthalten sind 10 hochwertige QR-Aufkleber und Tischaufsteller für Empfang, Umkleide oder Kursraum. Einmalig bezahlt inkl. 19 % MwSt., ganz ohne laufendes Abo.",
+      "The Studio QR Kit connects your on-site guests directly to your ORIVE profile and booking calendar. Includes 10 high-quality QR stickers and table stands for reception, lounge or studio spaces. One-time payment incl. 19% VAT, no subscription."
+    ),
+    make: t(
+      "Jeder QR-Code wird individuell auf dein ORIVE-Profil oder deine Angebotsseite generiert und auf matten, langlebigen Materialien gedruckt. Nach deiner Buchung meldet sich unser Team innerhalb von 24 Stunden zur Freigabe deines Profillinks vor dem Versand.",
+      "Each QR code is generated specifically for your ORIVE profile or offerings page and printed on matte, durable stock. After booking, our team reaches out within 24 hours to confirm your profile link before shipping."
+    ),
+    use: t(
+      "Aufsteller am Check-in platzieren oder Aufkleber gut sichtbar im Studio anbringen. Teilnehmende scannen mit dem Smartphone und buchen direkt ihre nächste Session, einen Workshop oder ein 1:1 – ohne App-Download.",
+      "Place the stands at check-in or apply the stickers in visible studio areas. Guests scan with their phone and book their next session, workshop or 1:1 directly without downloading an app."
+    ),
+  },
+  "powerup-profil-angebots-setup": {
+    about: t(
+      "Unser Done-for-you Profil- & Angebots-Setup richtet deinen kompletten Auftritt auf ORIVE schlüsselfertig in 48 Stunden ein. Du sparst dir Technik und Textarbeit und gehst sofort mit einem professionellen, buchbaren Profil live.",
+      "Our Done-for-you Profile & Offerings Setup builds your complete ORIVE presence turnkey in 48 hours. Skip the tech and copywriting and go live with a polished, bookable profile right away."
+    ),
+    make: t(
+      "Im Paket enthalten sind überarbeitete Profil-Texte, Bildoptimierung für Desktop & Mobil, die Einrichtung deiner Stripe-Auszahlung sowie 3 vollständig konfigurierte buchbare Angebote (z. B. 1:1, Gruppenkurs, Workshop). Einmalig inkl. 19 % MwSt.",
+      "Included are polished profile copy, image optimization for desktop & mobile, Stripe payout setup, and 3 fully configured bookable offerings (e.g. 1:1, group class, workshop). One-time payment incl. 19% VAT."
+    ),
+    use: t(
+      "Nach der Buchung sendest du uns einfach deinen Website-Link oder ein paar Stichpunkte. Unser ORIVE-Team setzt alles innerhalb von 48 Stunden für dich um und übergibt dir dein fertiges Profil zur finalen Freigabe.",
+      "After booking, simply share your website link or a few bullet points. Our ORIVE team builds everything within 48 hours and hands over your ready-to-book profile for final approval."
+    ),
+  },
+  "powerup-retreat-launch-paket": {
+    about: t(
+      "Das Retreat-Launch-Paket macht dein nächstes Retreat oder mehrtägiges Training auf ORIVE sichtbar und direkt buchbar – inklusive eigener Retreat-Landingpage, Ratenzahlung, Warteliste und gezieltem Start-Push.",
+      "The Retreat Launch Package makes your next retreat or multi-day training visible and directly bookable on ORIVE – including a dedicated retreat landing page, installment payments, waitlist and targeted launch push."
+    ),
+    make: t(
+      "Unser Team gestaltet deine Retreat-Seite auf ORIVE, konfiguriert Zimmerkategorien, Anzahlung/Ratenzahlung sowie automatische Warteliste und spielt deinen Launch gezielt an interessierte Suchende im ORIVE-Netzwerk aus. Einmalig inkl. 19 % MwSt.",
+      "Our team builds your retreat page on ORIVE, configures room tiers, deposits/installments and automated waitlists, and promotes your launch to interested seekers in the ORIVE network. One-time payment incl. 19% VAT."
+    ),
+    use: t(
+      "Ideal 4 bis 16 Wochen vor Retreat-Start. Nach deiner Buchung stimmen wir Termine, Preise, Bilder und Zielgruppe in einem kurzen Onboarding ab und starten den Launch innerhalb weniger Tage.",
+      "Ideal 4 to 16 weeks before your retreat begins. After booking, we align dates, pricing, imagery and audience in a brief onboarding and launch within days."
+    ),
+  },
   "premium-yoga-mat": {
     about: t(
       "Die Premium Cork Yoga Mat ist eine Alltagsmatte für stehende, sitzende und liegende Asanas. Die Lauffläche ist Kork, der Unterbau Naturkautschuk. Das Format 183 × 66 cm bei 5 mm Stärke gibt genug Fläche für die meisten Körpergrößen, ohne die Matte unnötig schwer zu machen. Kork bleibt bei leichtem Schweiß griffig und braucht kein extra Spray.",

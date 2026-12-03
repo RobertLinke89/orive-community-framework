@@ -3,18 +3,19 @@
 import { useLanguage } from "@/hooks/useLanguage";
 
 import Link from "next/link";
-import { ExternalLink, ShoppingBag } from "lucide-react";
+import { ArrowRight, ExternalLink, ShoppingBag } from "lucide-react";
 import type { ShopifyProduct } from "@/lib/shopify";
-import { formatShopPrice, shopCategoryLabel, shopCategoryOf } from "@/lib/shopDisplay";
+import { formatShopPrice, powerupSkuOf, shopCategoryLabel, shopCategoryOf } from "@/lib/shopDisplay";
 import { primaryOffer, withAffiliateParams } from "@/data/shopExternalOffers";
 
 type ShopProductCardProps = {
   product: ShopifyProduct;
   isDe?: boolean;
   onAdd?: (product: ShopifyProduct) => void;
+  onBookPowerUp?: (product: ShopifyProduct) => void;
 };
 
-export function ShopProductCard({ product, isDe = false, onAdd }: ShopProductCardProps) {
+export function ShopProductCard({ product, isDe = false, onAdd, onBookPowerUp }: ShopProductCardProps) {
   const { copy, language } = useLanguage();
   const image = product.node.images.edges[0]?.node;
   const price = product.node.priceRange.minVariantPrice;
@@ -27,6 +28,7 @@ export function ShopProductCard({ product, isDe = false, onAdd }: ShopProductCar
   const inStock = product.node.variants.edges[0]?.node.availableForSale !== false;
   const href = `/shop/${product.node.handle}`;
   const offer = primaryOffer(product.node.handle);
+  const powerupSku = powerupSkuOf(product);
 
   return (
     <article className="group flex flex-col text-left">
@@ -59,14 +61,35 @@ export function ShopProductCard({ product, isDe = false, onAdd }: ShopProductCar
           {priceLabel}
         </p>
         <p className={`mt-0.5 text-[11px] ${inStock ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>
-          {offer
-            ? copy(`Über ${offer.retailer}`, `Via ${offer.retailer}`)
-            : inStock
-              ? copy("Auf Lager", "In stock")
-              : copy("Nicht verfügbar", "Unavailable")}
+          {powerupSku
+            ? copy("ORIVE PowerUp · Einmalig", "ORIVE PowerUp · One-time")
+            : offer
+              ? copy(`Über ${offer.retailer}`, `Via ${offer.retailer}`)
+              : inStock
+                ? copy("Auf Lager", "In stock")
+                : copy("Nicht verfügbar", "Unavailable")}
         </p>
       </Link>
-      {offer ? (
+      {powerupSku ? (
+        onBookPowerUp ? (
+          <button
+            type="button"
+            onClick={() => onBookPowerUp(product)}
+            className="mt-3 inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#00CDAC] text-xs font-semibold text-white transition-colors hover:bg-[#02AAB0]"
+          >
+            {copy("Jetzt buchen", "Book now")}
+            <ArrowRight className="h-3 w-3" />
+          </button>
+        ) : (
+          <Link
+            href={href}
+            className="mt-3 inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#00CDAC] text-xs font-semibold text-white transition-colors hover:bg-[#02AAB0]"
+          >
+            {copy("Jetzt buchen", "Book now")}
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        )
+      ) : offer ? (
         <a
           href={withAffiliateParams(offer.url, offer.retailerKey)}
           target="_blank"

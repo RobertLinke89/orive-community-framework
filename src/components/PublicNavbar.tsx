@@ -4,7 +4,6 @@ import Link from "next/link";
 import { MobileMenu } from "@/components/MobileMenu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
-import { useLanguage } from "@/hooks/useLanguage";
 
 type PublicNavbarProps = {
   /** Use when the page already sits on a dark canvas (e.g. chat). */
@@ -20,7 +19,6 @@ export function PublicNavbar({
 }: PublicNavbarProps) {
   const darkLocked = tone === "dark";
   const { isAuthenticated, loading } = useAuth();
-  const { t, copy } = useLanguage();
   const authed = !loading && isAuthenticated;
 
   return (
@@ -52,13 +50,24 @@ export function PublicNavbar({
           />
         </Link>
 
-        <div className="z-10 flex shrink-0 items-center justify-end">
+        <div className="z-10 flex shrink-0 items-center justify-end gap-3 sm:gap-5">
+          <Link
+            href="/for-facilitators"
+            className={cn(
+              "hidden items-center text-xs font-medium transition-colors sm:inline-flex sm:text-sm",
+              darkLocked
+                ? "text-white/75 hover:text-white"
+                : "text-slate-600 hover:text-[#01223F] dark:text-white/75 dark:hover:text-white"
+            )}
+          >
+            For Facilitators
+          </Link>
           <Link
             href={authed ? "/chat" : "/auth"}
             data-testid="nav-login-cta"
             className="inline-flex h-8 items-center justify-center rounded-full bg-[#00CDAC] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#02AAB0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00CDAC]/50 sm:h-9 sm:px-5 sm:text-sm"
           >
-            {authed ? copy("Mein Bereich", "My account") : (t("login") || copy("Anmelden", "Log in"))}
+            Login
           </Link>
         </div>
       </div>

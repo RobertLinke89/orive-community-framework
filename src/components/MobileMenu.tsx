@@ -31,12 +31,10 @@ export function MobileMenu() {
   };
 
   const navItems = [
-    { title: copy('Start', 'Home'), url: '/' },
-    { title: copy('Facilitators entdecken', 'Discover facilitators'), url: '/facilitators' },
-    { title: copy('Marktplatz', 'Marketplace'), url: '/marketplace' },
+    { title: copy('Entdecken', 'Discover'), url: '/' },
+    { title: copy('ORIVE Shop', 'ORIVE Shop'), url: '/shop' },
     { title: copy('Für Facilitators', 'For Facilitators'), url: '/for-facilitators' },
-    { title: copy('Für Teams & Unternehmen', 'For Teams & Companies'), url: '/for-teams' },
-    { title: 'ORIVE dezk', url: '/orive-dezk' },
+    { title: copy('Für Unternehmen', 'For Companies'), url: '/for-teams' },
     { title: 'Affiliate & Partner', url: '/affiliate' },
     { title: copy('Über uns', 'About'), url: '/about' },
   ];

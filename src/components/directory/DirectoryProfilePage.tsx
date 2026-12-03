@@ -106,7 +106,7 @@ export default function DirectoryProfilePage({ p, views, jsonLd, inquiry = null,
     </div>
   ) : null;
   const h2 = "text-xl font-semibold tracking-tight text-[#01223F] dark:text-white sm:text-2xl";
-  const backHref = lang === "en" ? "/facilitators?lang=en" : "/facilitators";
+  const backHref = lang === "en" ? "/?tab=facilitators&lang=en" : "/?tab=facilitators";
 
   return (
     <div className="dir-profile w-full bg-[#F8FAFC] dark:bg-[#011B33]" lang={lang}>

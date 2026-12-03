@@ -5,10 +5,17 @@ import { useSearchParams } from "next/navigation";
 import { Layout } from "@/components/Layout";
 import { CartDrawer } from "@/components/CartDrawer";
 import { ShopProductCard } from "@/components/ShopProductCard";
+import {
+  PowerUpCheckoutModal,
+  PowerUpOrderBanner,
+  type PowerUpOrderSelection,
+} from "@/components/ShopPowerUpsSection";
 import { fallbackShopProducts } from "@/data/shopProducts";
 import { useLanguage } from "@/hooks/useLanguage";
 import { fetchProducts, type ShopifyProduct } from "@/lib/shopify";
 import {
+  formatShopPrice,
+  powerupSkuOf,
   productInStock,
   productMatchesCategory,
   productMatchesMaterials,
@@ -41,7 +48,20 @@ export default function Shop() {
   const [priceBucket, setPriceBucket] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [materials, setMaterials] = useState<string[]>([]);
+  const [selectedPowerUp, setSelectedPowerUp] = useState<PowerUpOrderSelection | null>(null);
   const addItem = useCartStore((state) => state.addItem);
+
+  const openPowerUp = (product: ShopifyProduct) => {
+    const sku = powerupSkuOf(product);
+    if (!sku) return;
+    const price = product.node.priceRange.minVariantPrice;
+    const formatted = formatShopPrice(price.amount, price.currencyCode, isDe ? "de-DE" : "en-IE");
+    setSelectedPowerUp({
+      itemId: sku,
+      title: product.node.title,
+      priceLabel: `${formatted} (${copy("einmalig, inkl. MwSt.", "one-time, incl. VAT")})`,
+    });
+  };
 
   useEffect(() => {
     const cat = searchParams?.get("cat");
@@ -50,9 +70,15 @@ export default function Shop() {
 
   useEffect(() => {
     const loadProducts = async () => {
+      const powerups = fallbackShopProducts.filter((item) => Boolean(powerupSkuOf(item)));
       try {
         const data = await fetchProducts(60);
-        const combined = [...data];
+        const combined = [...powerups];
+        for (const item of data) {
+          if (!combined.some((existing) => existing.node.handle === item.node.handle)) {
+            combined.push(item);
+          }
+        }
         for (const fallback of fallbackShopProducts) {
           if (!combined.some((item) => item.node.handle === fallback.node.handle)) {
             combined.push(fallback);
@@ -283,6 +309,7 @@ export default function Shop() {
           </aside>
 
           <div>
+            <PowerUpOrderBanner />
             <div className="mb-4 flex flex-col gap-3 border-b border-slate-200/80 pb-4 dark:border-white/10">
               <div className="flex min-w-0 items-center gap-2 overflow-x-auto no-scrollbar lg:hidden">
                 {SHOP_CATEGORIES.map((category) => {
@@ -418,6 +445,7 @@ export default function Shop() {
                     product={product}
                     isDe={isDe}
                     onAdd={addToCart}
+                    onBookPowerUp={openPowerUp}
                   />
                 ))}
               </div>
@@ -425,6 +453,7 @@ export default function Shop() {
           </div>
         </div>
       </div>
+      <PowerUpCheckoutModal selected={selectedPowerUp} onClose={() => setSelectedPowerUp(null)} />
     </Layout>
   );
 }

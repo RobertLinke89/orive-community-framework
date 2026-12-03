@@ -32,7 +32,12 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li>
-                <Link href="/facilitators" className="hover:text-slate-900 dark:hover:text-white/90 transition-colors">
+                <Link href="/" className="hover:text-slate-900 dark:hover:text-white/90 transition-colors">
+                  {copy("Angebote entdecken", "Explore Offers")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/?tab=facilitators" className="hover:text-slate-900 dark:hover:text-white/90 transition-colors">
                   {copy("Facilitator-Verzeichnis", "Facilitator Directory")}
                 </Link>
               </li>
@@ -86,7 +91,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/for-teams" className="hover:text-slate-900 dark:hover:text-white/90 transition-colors">
-                  {copy("ORIVE for Teams (B2B)", "ORIVE for Teams (B2B)")}
+                  {copy("ORIVE für Unternehmen", "ORIVE for Companies")}
                 </Link>
               </li>
               <li>

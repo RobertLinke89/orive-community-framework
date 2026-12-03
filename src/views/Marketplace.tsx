@@ -13,7 +13,9 @@ import { offeringSpan } from '@/lib/offeringSpan';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, SlidersHorizontal, X, MapPin, Tag, DollarSign, Star, ChevronDown, Check, RotateCcw, ArrowUpDown, Sparkles, Wind, Sun, Flower2, Radio, Brain, Waves, Smile, Compass, ChevronLeft, ChevronRight, ArrowRight, ArrowUpRight, Flame, Globe2, Snowflake, Droplets, Hand } from 'lucide-react';
+import { Search, SlidersHorizontal, X, MapPin, Tag, DollarSign, Star, ChevronDown, Check, RotateCcw, ArrowUpDown, Sparkles, Wind, Sun, Flower2, Radio, Brain, Waves, Smile, Compass, ChevronLeft, ChevronRight, ArrowRight, ArrowUpRight, Flame, Globe2, Snowflake, Droplets, Hand, Users } from 'lucide-react';
+import { AirbnbFilterModal, type CountryFacet, type HomeFilterState } from '@/components/AirbnbFilterModal';
+import { HomeFacilitatorsGrid } from '@/components/HomeFacilitatorsGrid';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -174,7 +176,7 @@ function HeroGenerationsBackdrop() {
         <div
           key={g.side}
           className={cn(
-            "absolute bottom-[-3%] flex h-[72%] items-end",
+            "absolute bottom-[-4%] flex h-[76%] items-end",
             g.side === 'left'
               ? "left-0 [mask-image:linear-gradient(to_bottom,black_55%,transparent_94%),linear-gradient(to_right,transparent,black_6%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
               : "right-0 [mask-image:linear-gradient(to_bottom,black_55%,transparent_94%),linear-gradient(to_left,transparent,black_6%)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
@@ -274,11 +276,23 @@ function CategoryIconBar({
   selected,
   onSelect,
   isDe,
+  activeTab = "offers",
+  onTabChange,
+  facTotal,
+  activeFilterCount = 0,
+  filterOpen = false,
+  onOpenFilter,
 }: {
   categories: typeof iconCategories;
   selected: string;
   onSelect: (id: string) => void;
   isDe: boolean;
+  activeTab?: "offers" | "facilitators";
+  onTabChange?: (tab: "offers" | "facilitators") => void;
+  facTotal?: number | null;
+  activeFilterCount?: number;
+  filterOpen?: boolean;
+  onOpenFilter?: () => void;
 }) {
   // Swipe widths (< lg): the list is rendered 3x and scrollLeft is moved by exactly one set width
   // near the edges, so the bar loops endlessly (after Kambo comes Alle again). The jump lands on an
@@ -325,61 +339,139 @@ function CategoryIconBar({
     };
   }, [categories.length]);
 
+  const tabSwitcher = onTabChange ? (
+    <div
+      role="tablist"
+      aria-label={isDe ? "Ansicht wählen" : "Choose view"}
+      className="inline-flex shrink-0 items-center rounded-full border border-slate-200/90 bg-slate-100/90 p-0.5 dark:border-white/15 dark:bg-white/[0.06]"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === "offers"}
+        onClick={() => onTabChange("offers")}
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all",
+          activeTab === "offers"
+            ? "bg-[#00CDAC] text-white shadow-sm"
+            : "text-slate-600 hover:text-slate-900 dark:text-white/70 dark:hover:text-white"
+        )}
+      >
+        <Sparkles className="h-3.5 w-3.5" aria-hidden />
+        <span>{isDe ? "Angebote" : "Offers"}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === "facilitators"}
+        onClick={() => onTabChange("facilitators")}
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all",
+          activeTab === "facilitators"
+            ? "bg-[#00CDAC] text-white shadow-sm"
+            : "text-slate-600 hover:text-slate-900 dark:text-white/70 dark:hover:text-white"
+        )}
+      >
+        <Users className="h-3.5 w-3.5" aria-hidden />
+        <span>Facilitators</span>
+      </button>
+    </div>
+  ) : null;
+
+  const filterButton = onOpenFilter ? (
+    <button
+      type="button"
+      aria-expanded={filterOpen}
+      onClick={onOpenFilter}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all",
+        filterOpen || activeFilterCount > 0
+          ? "border-[#00CDAC] bg-[#00CDAC]/15 text-[#017F80] dark:text-[#00CDAC]"
+          : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 dark:border-white/15 dark:bg-white/[0.06] dark:text-white/80 dark:hover:border-white/30 dark:hover:text-white"
+      )}
+    >
+      <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+      <span>{isDe ? "Filter" : "Filters"}</span>
+      {activeFilterCount > 0 ? (
+        <span className="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#00CDAC] px-1 text-[10px] font-bold text-white">
+          {activeFilterCount}
+        </span>
+      ) : null}
+    </button>
+  ) : null;
+
   return (
     <div
       id="category-icon-bar"
       className="sticky top-16 z-40 scroll-mt-16 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-[#011B33]/95"
     >
-      <div
-        ref={barRef}
-        role="tablist"
-        aria-label={isDe ? "Kategorien" : "Categories"}
-        className="no-scrollbar flex items-stretch gap-1 overflow-x-auto overscroll-x-contain px-4 sm:gap-2 sm:px-6 lg:justify-between lg:gap-0 lg:overflow-visible lg:px-10 xl:px-16"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}
-      >
-        {[0, 1, 2].flatMap((copy) =>
-          categories.map((cat, idx) => {
-            const Icon = cat.icon;
-            const isActive = selected === cat.id;
-            const clone = copy !== 1;
-            return (
-              <button
-                key={`${copy}-${cat.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-hidden={clone ? true : undefined}
-                tabIndex={clone ? -1 : undefined}
-                data-cat-copy={idx === 0 ? String(copy) : undefined}
-                onClick={() => onSelect(cat.id)}
-                className={cn(
-                  "group flex min-w-[64px] shrink-0 items-stretch justify-center px-1 pt-3 text-[11px] font-medium leading-none tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-[#00CDAC]/60 lg:min-w-0 lg:flex-1 lg:basis-0 lg:px-0.5",
-                  clone && "lg:hidden"
-                )}
-              >
-                <span
+      {/* Mobile/Tablet (< lg): Compact Airbnb-style control row above swipeable icons */}
+      {(tabSwitcher || filterButton) ? (
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200/60 px-4 py-2 dark:border-white/10 sm:px-6 lg:hidden">
+          {tabSwitcher}
+          {filterButton}
+        </div>
+      ) : null}
+
+      <div className="lg:flex lg:items-center lg:gap-4 lg:px-10 xl:px-16">
+        {/* Desktop left: Segmented Switch */}
+        {tabSwitcher ? <div className="hidden lg:block">{tabSwitcher}</div> : null}
+
+        {/* Center: Category Icon Bar */}
+        <div
+          ref={barRef}
+          role="tablist"
+          aria-label={isDe ? "Kategorien" : "Categories"}
+          className="no-scrollbar flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto overscroll-x-contain px-4 sm:gap-2 sm:px-6 lg:justify-between lg:gap-0 lg:overflow-visible lg:px-0"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}
+        >
+          {[0, 1, 2].flatMap((copy) =>
+            categories.map((cat, idx) => {
+              const Icon = cat.icon;
+              const isActive = selected === cat.id;
+              const clone = copy !== 1;
+              return (
+                <button
+                  key={`${copy}-${cat.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-hidden={clone ? true : undefined}
+                  tabIndex={clone ? -1 : undefined}
+                  data-cat-copy={idx === 0 ? String(copy) : undefined}
+                  onClick={() => onSelect(cat.id)}
                   className={cn(
-                    "flex flex-col items-center justify-end gap-1.5 border-b-2 px-1.5 pb-2.5 transition-colors",
-                    isActive
-                      ? "border-[#00CDAC] text-slate-900 dark:text-white"
-                      : "border-transparent text-slate-500 group-hover:border-slate-300 group-hover:text-slate-800 dark:text-white/50 dark:group-hover:border-white/30 dark:group-hover:text-white"
+                    "group flex min-w-[64px] shrink-0 items-stretch justify-center px-1 pt-3 text-[11px] font-medium leading-none tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-[#00CDAC]/60 lg:min-w-0 lg:flex-1 lg:basis-0 lg:px-0.5",
+                    clone && "lg:hidden"
                   )}
                 >
-                  <Icon
+                  <span
                     className={cn(
-                      "h-6 w-6 transition-colors",
+                      "flex flex-col items-center justify-end gap-1.5 border-b-2 px-1.5 pb-2.5 transition-colors",
                       isActive
-                        ? "text-[#00CDAC]"
-                        : "text-slate-400 group-hover:text-slate-600 dark:text-white/40 dark:group-hover:text-white/70"
+                        ? "border-[#00CDAC] text-slate-900 dark:text-white"
+                        : "border-transparent text-slate-500 group-hover:border-slate-300 group-hover:text-slate-800 dark:text-white/50 dark:group-hover:border-white/30 dark:group-hover:text-white"
                     )}
-                    strokeWidth={1.6}
-                  />
-                  <span className="whitespace-nowrap">{isDe ? cat.label : cat.labelEn}</span>
-                </span>
-              </button>
-            );
-          })
-        )}
+                  >
+                    <Icon
+                      className={cn(
+                        "h-5 w-5 transition-colors xl:h-6 xl:w-6",
+                        isActive
+                          ? "text-[#00CDAC]"
+                          : "text-slate-400 group-hover:text-slate-600 dark:text-white/40 dark:group-hover:text-white/70"
+                      )}
+                      strokeWidth={1.6}
+                    />
+                    <span className="whitespace-nowrap">{isDe ? cat.label : cat.labelEn}</span>
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop right: Airbnb Filter pill button */}
+        {filterButton ? <div className="hidden lg:block">{filterButton}</div> : null}
       </div>
     </div>
   );
@@ -573,12 +665,161 @@ export function MarketplaceContent({
   }, [catalogPool, discovery, selectedCategory, oriveOfferings, rotationSeed, isDe]);
 
   const isLandingHero = landingHero || !showCatalog;
+
+  // Airbnb-style unified homepage state (Angebote | Facilitators + Filter modal + URL sync)
+  const [homeTab, setHomeTab] = useState<"offers" | "facilitators">("offers");
+  const [homeFilters, setHomeFilters] = useState<HomeFilterState>({
+    q: "",
+    city: "",
+    radius: 25,
+    cc: "",
+    offersOnly: false,
+  });
+  const [facPage, setFacPage] = useState(1);
+  const [facTotal, setFacTotal] = useState<number | null>(null);
+  const [countriesList, setCountriesList] = useState<CountryFacet[]>([]);
+  const [filterModalOpen, setFilterModalOpen] = useState(false);
+
+  // Sync initial URL query params into Airbnb homepage state on mount
+  useEffect(() => {
+    if (!searchParams || !isLandingHero) return;
+    const urlTab = searchParams.get("tab") === "facilitators" ? "facilitators" : "offers";
+    const urlCat = searchParams.get("cat") || searchParams.get("category") || "all";
+    const urlCity = searchParams.get("city") || searchParams.get("location") || "";
+    const urlQ = searchParams.get("q") || "";
+    const urlRadius = Number(searchParams.get("radius") || 25) || 25;
+    const urlCc = searchParams.get("cc") || "";
+    const urlOffers = searchParams.get("offers") === "1";
+    const urlPage = Math.max(1, Number(searchParams.get("page") || 1));
+
+    setHomeTab(urlTab);
+    if (urlCat && urlCat !== "all") {
+      // Match against iconCategories (case-insensitive)
+      const matched = iconCategories.find(
+        (c) => c.id.toLowerCase() === urlCat.toLowerCase() || c.label.toLowerCase() === urlCat.toLowerCase()
+      );
+      setSelectedCategory(matched ? matched.id : urlCat);
+    }
+    setHomeFilters({ q: urlQ, city: urlCity, radius: urlRadius, cc: urlCc, offersOnly: urlOffers });
+    setDiscovery((prev) => ({ ...prev, query: urlQ, location: urlCity }));
+    setFacPage(urlPage);
+
+    if (urlTab === "facilitators" || urlCity || urlQ || urlCc || (urlCat && urlCat !== "all")) {
+      requestAnimationFrame(() => {
+        document.getElementById("category-icon-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [searchParams, isLandingHero]);
+
+  // Fetch initial facilitator count for the switcher pill
+  useEffect(() => {
+    if (!isLandingHero) return;
+    let alive = true;
+    fetch("/api/directory/stats")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && j && typeof j.total === "number" && j.total > 0) setFacTotal((prev) => prev ?? j.total);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [isLandingHero]);
+
+  // Lazy-load country facets when opening the filter modal if not loaded yet
+  useEffect(() => {
+    if (!filterModalOpen || countriesList.length > 0) return;
+    let alive = true;
+    fetch(`/api/directory/list?per=1&facets=1&lang=${isDe ? "de" : "en"}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && j?.facets?.countries) setCountriesList(j.facets.countries);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [filterModalOpen, countriesList.length, isDe]);
+
+  function syncHomeUrl(
+    nextTab: "offers" | "facilitators",
+    nextCat: string,
+    nextF: HomeFilterState,
+    nextPage: number
+  ) {
+    if (typeof window === "undefined" || !isLandingHero) return;
+    const p = new URLSearchParams();
+    if (nextTab === "facilitators") p.set("tab", "facilitators");
+    if (nextCat && nextCat !== "all") p.set("cat", nextCat);
+    if (nextF.q) p.set("q", nextF.q);
+    if (nextF.city) {
+      p.set("city", nextF.city);
+      if (nextF.radius !== 25) p.set("radius", String(nextF.radius));
+    }
+    if (nextF.cc) p.set("cc", nextF.cc);
+    if (nextF.offersOnly) p.set("offers", "1");
+    if (nextTab === "facilitators" && nextPage > 1) p.set("page", String(nextPage));
+    const qs = p.toString();
+    window.history.replaceState(null, "", qs ? `/?${qs}` : "/");
+  }
+
+  // Listen for HeroDirectoryBadge clicks to switch directly to Facilitators tab in-place
+  useEffect(() => {
+    if (!isLandingHero) return;
+    const onOpenFac = () => {
+      setHomeTab("facilitators");
+      setFacPage(1);
+      syncHomeUrl("facilitators", selectedCategory, homeFilters, 1);
+      requestAnimationFrame(() => {
+        document.getElementById("category-icon-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    };
+    window.addEventListener("orive:open-facilitators", onOpenFac);
+    return () => window.removeEventListener("orive:open-facilitators", onOpenFac);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLandingHero, selectedCategory, homeFilters]);
+
+  const homeActiveFilterCount =
+    (homeFilters.q ? 1 : 0) +
+    (homeFilters.city ? 1 : 0) +
+    (homeFilters.cc ? 1 : 0) +
+    (homeTab === "facilitators" && homeFilters.offersOnly ? 1 : 0);
+
+  function applyHomeFilters(next: HomeFilterState) {
+    setHomeFilters(next);
+    setDiscovery((prev) => ({ ...prev, query: next.q, location: next.city }));
+    setFacPage(1);
+    syncHomeUrl(homeTab, selectedCategory, next, 1);
+  }
+
+  function resetHomeFilters() {
+    const cleared: HomeFilterState = { q: "", city: "", radius: 25, cc: "", offersOnly: false };
+    setHomeFilters(cleared);
+    setDiscovery(EMPTY_DISCOVERY);
+    setSelectedCategory("all");
+    setFacPage(1);
+    syncHomeUrl(homeTab, "all", cleared, 1);
+  }
+
   // landing page: further offers continue in the same card grid (Robert, 2026-11-10: no break, no extra heading)
   // Hero city chips (2026-11-23): only cities with real directory offers (counts from directory_search.city,
   // all spellings). `location` is the English name: it filters the event catalog (as before) and the offer feed
   // (server matches DE/EN/local spellings, e.g. Wien/Vienna, Zürich/Zurich, Lisboa/Lissabon).
   const activeCity = discovery.location || "";
-  const offerFeed = useOfferFeed({ enabled: showCatalog && (isLandingHero || !!activeCity), de: isDe, categoryId: selectedCategory, city: activeCity });
+  const offerFeed = useOfferFeed({
+    enabled: showCatalog && ((isLandingHero && homeTab === "offers") || (!isLandingHero && !!activeCity)),
+    de: isDe,
+    categoryId: selectedCategory,
+    city: activeCity,
+  });
+  const filteredOfferFeedTiles = useMemo(() => {
+    const q = homeFilters.q.trim().toLowerCase();
+    if (!q) return offerFeed.tiles;
+    return offerFeed.tiles.filter((tile) => {
+      const hay = `${tile.title} ${tile.categoryLabel} ${tile.offering.location || ""} ${tile.offering.facilitator_name || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [offerFeed.tiles, homeFilters.q]);
   const europeCities = HERO_CITIES.map((c) => ({ ...c, label: isDe ? c.de : c.en }));
   const activeCityLabel = HERO_CITIES.find((c) => c.location === activeCity)?.[isDe ? "de" : "en"] || activeCity;
 
@@ -588,7 +829,7 @@ export function MarketplaceContent({
     document.getElementById("marketplace-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  const feedEmpty = selectedCategory !== "all" || activeCity ? (
+  const feedEmpty = selectedCategory !== "all" || activeCity || homeFilters.q ? (
                   <div className="mx-auto max-w-lg px-2 py-10 text-center">
                     <p className="text-sm text-slate-600 dark:text-white/65">
                       {activeCity && selectedCategory !== "all"
@@ -598,21 +839,24 @@ export function MarketplaceContent({
                         : activeCity
                           ? (isDe ? `In ${activeCityLabel} sind gerade keine Angebote in der Übersicht.` : `There are no offers in ${activeCityLabel} in the feed right now.`)
                           : (isDe
-                            ? "In dieser Kategorie sind gerade keine Angebote in der Übersicht."
-                            : "There are no offers in this category in the feed right now.")}
+                            ? "Zu diesen Filtern sind gerade keine Angebote in der Übersicht."
+                            : "There are no offers matching these filters in the feed right now.")}
                     </p>
-                    <Link
-                      href={activeCity
-                        ? `/facilitators?city=${encodeURIComponent(activeCityLabel)}${selectedCategory !== "all" ? `&cat=${encodeURIComponent((directoryCatsFor(selectedCategory) || [selectedCategory])[0])}` : ""}`
-                        : `/facilitators?cat=${encodeURIComponent(selectedCategory)}`}
-                      className="mt-4 inline-flex items-center justify-center rounded-full bg-[#00CDAC] px-4 py-2 text-xs font-bold text-white hover:bg-[#02AAB0]"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHomeTab("facilitators");
+                        setFacPage(1);
+                        syncHomeUrl("facilitators", selectedCategory, homeFilters, 1);
+                      }}
+                      className="mt-4 inline-flex items-center justify-center rounded-full bg-[#00CDAC] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#02AAB0]"
                     >
                       {activeCity
-                        ? (isDe ? `Facilitators in ${activeCityLabel} ansehen` : `See facilitators in ${activeCityLabel}`)
+                        ? (isDe ? `Passende Facilitators in ${activeCityLabel} ansehen` : `See matching facilitators in ${activeCityLabel}`)
                         : isDe
-                          ? `Facilitators für ${iconCategories.find((c) => c.id === selectedCategory)?.label || "diese Kategorie"} ansehen`
-                          : `See facilitators for ${iconCategories.find((c) => c.id === selectedCategory)?.labelEn || "this category"}`}
-                    </Link>
+                          ? "Passende Facilitators ansehen"
+                          : "See matching facilitators"}
+                    </button>
                   </div>
                 ) : undefined;
 
@@ -620,13 +864,13 @@ export function MarketplaceContent({
     <div className="w-full min-h-screen overflow-x-hidden bg-background text-left">
       {isLandingHero ? (
         /* ── Landing hero: SOFIA journey ── */
-        <div className="relative overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-[#EBF7F5] via-[#F3FAF8] to-[#F8FAFC] px-4 pb-14 pt-14 transition-colors duration-300 dark:border-white/10 dark:from-[#02182E] dark:via-[#01223F] dark:to-[#011B33] sm:pb-9 sm:pt-8 lg:flex lg:min-h-[74vh] lg:flex-col lg:justify-center lg:pb-24 lg:pt-20">
+        <div className="relative overflow-hidden border-b border-slate-200/90 bg-gradient-to-b from-[#EBF7F5] via-[#F3FAF8] to-[#F8FAFC] px-4 pb-10 pt-10 transition-colors duration-300 dark:border-white/10 dark:from-[#02182E] dark:via-[#01223F] dark:to-[#011B33] sm:pb-8 sm:pt-8 lg:flex lg:min-h-[52vh] lg:flex-col lg:justify-center lg:pb-12 lg:pt-12">
           <ZenBackgroundAnimation />
           <HeroGenerationsBackdrop />
           <div className="relative z-10 mx-auto w-full max-w-[1600px]">
-            <div className="relative mb-4 text-center sm:mb-5 lg:mb-12">
+            <div className="relative mb-4 text-center sm:mb-5 lg:mb-7">
               <HeroDirectoryBadge />
-              <h1 className="relative mb-2 text-3xl font-bold leading-[1.1] tracking-tighter text-slate-900 dark:text-white sm:text-4xl md:text-[2.75rem] lg:mb-6 lg:text-[4rem] xl:text-[4.5rem] 2xl:text-[5rem]">
+              <h1 className="relative mb-2 text-3xl font-bold leading-[1.1] tracking-tighter text-slate-900 dark:text-white sm:text-4xl md:text-[2.75rem] lg:mb-3.5 lg:text-[3.5rem] xl:text-[4rem] 2xl:text-[4.5rem]">
                 {isDe ? "Finde, was dir " : "Find what's "}
                 <span className="bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] bg-clip-text text-transparent">
                   {isDe ? "guttut." : "good for you."}
@@ -644,7 +888,7 @@ export function MarketplaceContent({
               </p>
             </div>
             <div className="relative mx-auto w-full max-w-[72rem] xl:max-w-[80rem]">
-              <div className="relative mx-auto w-full max-w-3xl sm:min-h-[140px] md:min-h-[160px] lg:min-h-[175px] lg:max-w-[36rem] xl:max-w-[41rem] min-[1440px]:max-w-[44rem] 2xl:max-w-3xl">
+              <div className="relative mx-auto w-full max-w-3xl sm:min-h-[140px] md:min-h-[160px] lg:min-h-0 lg:max-w-[36rem] xl:max-w-[41rem] min-[1440px]:max-w-[44rem] 2xl:max-w-3xl">
                 <AncestorLineage
                   side="left"
                   present="/hero-woman.webp"
@@ -772,8 +1016,23 @@ export function MarketplaceContent({
           categories={iconCategories}
           selected={selectedCategory}
           isDe={isDe}
+          activeTab={homeTab}
+          facTotal={facTotal}
+          activeFilterCount={homeActiveFilterCount}
+          filterOpen={filterModalOpen}
+          onOpenFilter={() => setFilterModalOpen((prev) => !prev)}
+          onTabChange={(nextTab) => {
+            setHomeTab(nextTab);
+            setFacPage(1);
+            syncHomeUrl(nextTab, selectedCategory, homeFilters, 1);
+            requestAnimationFrame(() => {
+              document.getElementById("category-icon-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          }}
           onSelect={(id) => {
             setSelectedCategory(id);
+            setFacPage(1);
+            syncHomeUrl(homeTab, id, homeFilters, 1);
             requestAnimationFrame(() => {
               document.getElementById("category-icon-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
             });
@@ -781,8 +1040,74 @@ export function MarketplaceContent({
         />
       ) : null}
 
+      {isLandingHero && showCatalog ? (
+        <AirbnbFilterModal
+          open={filterModalOpen}
+          onClose={() => setFilterModalOpen(false)}
+          value={homeFilters}
+          onApply={applyHomeFilters}
+          onReset={resetHomeFilters}
+          countries={countriesList}
+          isDe={isDe}
+          tab={homeTab}
+        />
+      ) : null}
+
       {showCatalog ? (
         <div id="marketplace-results" className={cn("w-full px-4 sm:px-6 lg:px-10 xl:px-16 pb-12", isLandingHero ? "pt-4" : "pt-6")}>
+          {isLandingHero && homeActiveFilterCount > 0 ? (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              {homeFilters.q ? (
+                <button
+                  type="button"
+                  onClick={() => applyHomeFilters({ ...homeFilters, q: "" })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#00CDAC]/40 bg-[#00CDAC]/10 px-3 py-1 text-xs font-medium text-[#017F80] dark:text-[#00CDAC]"
+                >
+                  <span>“{homeFilters.q}”</span>
+                  <X className="h-3 w-3" />
+                </button>
+              ) : null}
+              {homeFilters.city ? (
+                <button
+                  type="button"
+                  onClick={() => applyHomeFilters({ ...homeFilters, city: "" })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#00CDAC]/40 bg-[#00CDAC]/10 px-3 py-1 text-xs font-medium text-[#017F80] dark:text-[#00CDAC]"
+                >
+                  <MapPin className="h-3 w-3" />
+                  <span>{homeFilters.city}{homeTab === "facilitators" && homeFilters.radius ? ` (${homeFilters.radius} km)` : ""}</span>
+                  <X className="h-3 w-3" />
+                </button>
+              ) : null}
+              {homeFilters.cc ? (
+                <button
+                  type="button"
+                  onClick={() => applyHomeFilters({ ...homeFilters, cc: "" })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#00CDAC]/40 bg-[#00CDAC]/10 px-3 py-1 text-xs font-medium text-[#017F80] dark:text-[#00CDAC]"
+                >
+                  <span>{homeFilters.cc}</span>
+                  <X className="h-3 w-3" />
+                </button>
+              ) : null}
+              {homeTab === "facilitators" && homeFilters.offersOnly ? (
+                <button
+                  type="button"
+                  onClick={() => applyHomeFilters({ ...homeFilters, offersOnly: false })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#00CDAC]/40 bg-[#00CDAC]/10 px-3 py-1 text-xs font-medium text-[#017F80] dark:text-[#00CDAC]"
+                >
+                  <span>{isDe ? "Mit Angeboten" : "With offers"}</span>
+                  <X className="h-3 w-3" />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={resetHomeFilters}
+                className="text-xs font-medium text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline dark:text-white/55 dark:hover:text-white"
+              >
+                {isDe ? "Alle zurücksetzen" : "Clear all"}
+              </button>
+            </div>
+          ) : null}
+
           {!isLandingHero ? (
           <div className="flex items-center justify-between gap-2.5 mb-6 pb-4 border-b border-slate-200/80 dark:border-white/10">
             <button
@@ -843,72 +1168,35 @@ export function MarketplaceContent({
           ) : null}
 
           {isLandingHero ? (
-            <>
+            homeTab === "facilitators" ? (
+              <HomeFacilitatorsGrid
+                selectedCategory={selectedCategory}
+                filters={homeFilters}
+                page={facPage}
+                isDe={isDe}
+                onTotalChange={(n) => setFacTotal(n)}
+                onCountriesLoaded={(list) => setCountriesList(list)}
+                onResetFilters={resetHomeFilters}
+                onPageChange={(nextPage) => {
+                  setFacPage(nextPage);
+                  syncHomeUrl("facilitators", selectedCategory, homeFilters, nextPage);
+                  requestAnimationFrame(() => {
+                    document.getElementById("category-icon-bar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  });
+                }}
+              />
+            ) : (
               <div data-offer-feed aria-busy={offerFeed.status === "loading"}>
                 <TetrisCatalog
                   groups={categorizedOfferings}
-                  tail={offerFeed.tiles}
+                  tail={filteredOfferFeedTiles}
                   onTailFail={offerFeed.onFail}
-                  pending={!offerFeed.tiles.length && offerFeed.status !== "end" && offerFeed.status !== "error"}
+                  pending={!filteredOfferFeedTiles.length && !categorizedOfferings.length && offerFeed.status !== "end" && offerFeed.status !== "error"}
                   empty={feedEmpty}
                 />
                 <OfferFeedStatus feed={offerFeed} />
               </div>
-
-              <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-8 sm:px-6 lg:px-10 xl:px-16">
-                <div className="grid gap-5 md:grid-cols-2">
-                  <div className="rounded-3xl border border-slate-200/90 bg-gradient-to-br from-[#EBF7F5] to-white p-7 dark:border-white/10 dark:from-[#012847] dark:to-[#011B33] flex flex-col justify-between">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC]">
-                        {isDe ? "Für Facilitators & Studios" : "For Facilitators & Studios"}
-                      </p>
-                      <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#01223F] dark:text-white">
-                        {isDe ? "0 % Provision. Reichweite & PowerUps nach Bedarf." : "0% commission. Reach & PowerUps as you grow."}
-                      </h3>
-                      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {isDe
-                          ? "Starte gratis bis 10 Buchungen/Monat (danach optional 29 €/Monat Pro). Fülle freie Plätze ab 0,39 € pro Kontakt oder buche Done-for-you Setup & QR-Kits."
-                          : "Start free up to 10 bookings/month (then optional €29/month Pro). Fill open spots from €0.39 per contact or book done-for-you setup & QR kits."}
-                      </p>
-                    </div>
-                    <div className="mt-5">
-                      <Link
-                        href="/for-facilitators#preise"
-                        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-105 transition-all"
-                      >
-                        {isDe ? "Preise, Boost & PowerUps ansehen" : "See Pricing, Boost & PowerUps"}
-                        <ChevronRight className="w-4 h-4" />
-                      </Link>
-                    </div>
-                  </div>
-
-                  <div className="rounded-3xl border border-slate-200/90 bg-white p-7 dark:border-white/10 dark:bg-[#021222] flex flex-col justify-between">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#017F80] dark:text-[#00CDAC]">
-                        {isDe ? "ORIVE for Teams · B2B" : "ORIVE for Teams · B2B"}
-                      </p>
-                      <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#01223F] dark:text-white">
-                        {isDe ? "Team-Workshops, Offsites & Mitarbeiter-Guthaben" : "Team workshops, offsites & employee credits"}
-                      </h3>
-                      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {isDe
-                          ? "Breathwork, Eisbaden, Sound & Yoga für Unternehmen – Team-Sessions ab 490 €, Offsites ab 2.900 € oder flexible Mitarbeiter-Guthaben einfach auf Rechnung."
-                          : "Breathwork, ice bathing, sound & yoga for companies – team sessions from €490, offsites from €2,900 or flexible employee credits on invoice."}
-                      </p>
-                    </div>
-                    <div className="mt-5">
-                      <Link
-                        href="/for-teams"
-                        className="inline-flex items-center gap-2 rounded-full bg-[#01223F] dark:bg-white px-5 py-2.5 text-xs font-bold text-white dark:text-[#01223F] hover:opacity-90 transition-opacity"
-                      >
-                        {isDe ? "ORIVE for Teams entdecken" : "Explore ORIVE for Teams"}
-                        <ChevronRight className="w-4 h-4" />
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
+            )
           ) : (
             <>
               {/* /marketplace: a city chip adds the directory offers of that city (offer feed), like on the homepage */}
