@@ -598,10 +598,25 @@ export default function CompanyFormationLanding() {
   return (
     <Layout>
       <div className="min-h-screen bg-white dark:bg-[#011424] text-[#01223F] dark:text-white">
-        {/* 1. HERO — Calm, high-trust, Name Check as entry point */}
-        <section className="border-b border-slate-200/70 dark:border-white/10">
-          <div className="max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-24 text-center">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 dark:border-white/15 text-xs font-medium text-slate-600 dark:text-slate-300">
+        {/* 1. HERO — Calm, high-trust, Name Check as entry point + high-res Pexels editorial backdrop */}
+        <section className="relative isolate overflow-hidden border-b border-slate-200/70 dark:border-white/10">
+          {/* High-res Pexels background photo with dual-mode editorial scrim */}
+          <div className="pointer-events-none absolute inset-0 -z-10 select-none" aria-hidden="true">
+            <picture>
+              <source srcSet="/formation-hero.webp" type="image/webp" />
+              <img
+                src="/formation-hero.jpg"
+                alt=""
+                className="h-full w-full object-cover object-center scale-[1.02] opacity-25 dark:opacity-30"
+              />
+            </picture>
+            {/* Light mode crisp architectural veil / Dark mode deep navy editorial veil */}
+            <div className="absolute inset-0 bg-gradient-to-b from-white/85 via-white/75 to-white dark:from-[#011424]/85 dark:via-[#011424]/75 dark:to-[#011424]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(0,205,172,0.10),transparent_60%)]" />
+          </div>
+
+          <div className="relative max-w-5xl mx-auto px-5 sm:px-8 py-20 sm:py-28 text-center">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200/90 dark:border-white/15 bg-white/80 dark:bg-[#011424]/70 backdrop-blur-md text-xs font-medium text-slate-700 dark:text-slate-200">
               <ShieldCheck className="w-3.5 h-3.5 text-[#017F80] dark:text-[#00CDAC]" />
               {t("ORIVE Formation · Einzelunternehmen (DE) · Kostenlos starten (0 €)", "ORIVE Formation · Sole Proprietorship (DE) · Start Free (€0)")}
             </div>
@@ -813,11 +828,23 @@ export default function CompanyFormationLanding() {
               ))}
             </div>
 
-            {/* 6 Concrete Document Building Blocks */}
+            {/* 6 Concrete Document Building Blocks + Live Sample PDF Preview CTA */}
             <div>
-              <h3 className="text-sm font-semibold mb-4 text-slate-500 uppercase tracking-wider text-[11px]">
-                {t("Dokumenten-Bausteine in deinem Safe", "Document building blocks in your vault")}
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  {t("Dokumenten-Bausteine in deinem Safe", "Document building blocks in your vault")}
+                </h3>
+                <a
+                  href="/api/formation/sample-pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#017F80]/40 bg-[#017F80]/5 hover:bg-[#017F80]/10 text-[#017F80] dark:text-[#00CDAC] text-xs font-medium transition"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  {t("Echtes Muster-PDF ansehen", "View real sample PDF")}
+                  <ArrowRight className="w-3 h-3" />
+                </a>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {DOCUMENT_BLOCKS.map((doc) => (
                   <div
@@ -1170,6 +1197,35 @@ export default function CompanyFormationLanding() {
                   </div>
                 </motion.div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 6b. ORIVE ECOSYSTEM BUNDLE: Gründen -> Sichtbar werden -> Bezahlt werden */}
+        <section className="py-12 border-b border-slate-200/70 dark:border-white/10 bg-[#01223F] text-white">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00CDAC]">
+                  {t("Alles aus einem Guss", "Built for Facilitators")}
+                </p>
+                <h3 className="mt-1.5 text-xl sm:text-2xl font-semibold tracking-tight">
+                  {t("Gründen → Sichtbar werden → Bezahlt werden.", "Incorporate → Get Discovered → Get Paid.")}
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                {[
+                  { n: "01", label: t("0 € Gründungspaket", "€0 Filing Pack"), sub: t("Namenscheck & DE-PDF", "Name check & DE PDF") },
+                  { n: "02", label: t("ORIVE Profil", "ORIVE Profile"), sub: t("28.000+ Verzeichnis", "28,000+ directory") },
+                  { n: "03", label: t("Buchungen", "Bookings"), sub: t("Stripe Auszahlungen", "Stripe payouts") },
+                ].map((b) => (
+                  <div key={b.n} className="px-4 py-3 rounded-xl bg-white/[0.06] border border-white/10">
+                    <div className="font-mono text-[10px] text-[#00CDAC]">{b.n}</div>
+                    <div className="font-semibold mt-0.5">{b.label}</div>
+                    <div className="text-[11px] text-white/65">{b.sub}</div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>

@@ -24,9 +24,9 @@ export default function ForFacilitators() {
   const isDe = language === 'de';
 
   useEffect(() => {
-    setPageTitle(copy("Für Facilitators", "For facilitators"));
+    setPageTitle(copy("Für Facilitators – Kostenlose Seeker-Anfragen", "For facilitators – Free Seeker enquiries"));
     setMetaDescription(
-      copy("Angebote, Termine und Zahlung an einem Ort. Keine monatliche Gebühr. Bei ORIVE-Buchungen zahlt der Gast über Stripe.", "List sessions, events and retreats on ORIVE. No monthly fee. Guests pay through Stripe when a listing is booked on ORIVE.")
+      copy("Erhalte kostenlose, vorqualifizierte Seeker-Anfragen mit Kontext – 0 % Provision, 1-Klick-Bestätigung per Telegram, WhatsApp oder E-Mail.", "Receive free, pre-qualified seeker enquiries with context — 0% commission, 1-click confirmation via Telegram, WhatsApp or email.")
     );
   }, [isDe]);
 
@@ -49,27 +49,29 @@ export default function ForFacilitators() {
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#01223F] dark:text-white leading-[1.08] mb-8 max-w-4xl [filter:drop-shadow(0_0_12px_rgba(255,255,255,0.95))_drop-shadow(0_0_3px_white)] dark:[filter:none]">
               {isDe ? (
                 <>
-                  Europa{" "}
+                  Kostenlose{" "}
                   <span className="bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] bg-clip-text text-transparent">
-                    wandelt
-                  </span>{" "}
-                  sich.
-                  <span className="block mt-2">Werde Teil der Facilitator-Bewegung.</span>
+                    Seeker-Anfragen.
+                  </span>
+                  <span className="block mt-2">Mit 1 Klick bestätigt.</span>
                 </>
               ) : (
                 <>
-                  Europe is{" "}
+                  Free{" "}
                   <span className="bg-gradient-to-r from-[#00CDAC] to-[#02AAB0] bg-clip-text text-transparent">
-                    shifting.
+                    Seeker enquiries.
                   </span>
-                  <span className="block mt-2">Join the facilitator movement.</span>
+                  <span className="block mt-2">Confirmed in 1 click.</span>
                 </>
               )}
             </h1>
 
-            {/* Subheadline: Market Change / Tech Progress context */}
+            {/* Subheadline: Concrete value proposition for facilitators */}
             <p className="text-base sm:text-lg text-slate-700 dark:text-white/70 font-normal leading-relaxed max-w-2xl mx-auto mb-10 [filter:drop-shadow(0_0_8px_rgba(255,255,255,0.95))] dark:[filter:none]">
-              {copy("Künstliche Intelligenz, Hyper-Digitalisierung und ständige Reizüberflutung verändern die menschliche Psyche fundamental. Menschen sehnen sich nicht nach noch mehr Technologie — sie suchen nach echter somatischer Erdung, Atem, Klang und menschlichem Frieden.", "Artificial intelligence, hyper-digitalization, and perpetual sensory overload are fundamentally transforming human needs. People don't yearn for more screens — they seek somatic grounding, breath, sound, and true human peace.")}
+              {copy(
+                "ORIVE matcht dich gezielt mit Seekern, die genau dein Angebot suchen – inklusive Kontext zu Thema, Setting und Wunschtermin. Du bestätigst direkt per Telegram, WhatsApp oder E-Mail. 0 % Provision, kein Dashboard-Zwang.",
+                "ORIVE matches you directly with seekers looking for your exact offering — complete with context on topic, format and preferred date. Confirm with 1 click via Telegram, WhatsApp or email. 0% commission, zero admin overhead."
+              )}
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -77,33 +79,83 @@ export default function ForFacilitators() {
                 href="/auth?mode=facilitator"
                 className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#00CDAC] hover:bg-[#02AAB0] text-white text-sm font-semibold tracking-normal shadow-sm shadow-[#00CDAC]/25 transition-colors"
               >
-                {copy("Kostenlos starten", "Get started free")}
+                {copy("Kostenlos Seeker-Anfragen erhalten", "Get free Seeker enquiries")}
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                href="#preise"
+                href="#so-funktionierts"
                 className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-white border border-slate-200 text-[#01223F] text-sm font-semibold tracking-normal hover:bg-slate-50 transition-colors dark:bg-white/10 dark:border-white/15 dark:text-white dark:hover:bg-white/15"
               >
-                {copy("Preise & PowerUps", "Pricing & PowerUps")}
+                {copy("So funktioniert’s", "How it works")}
                 <ArrowDown className="w-4 h-4" />
               </Link>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-16 w-full rounded-2xl bg-white/85 dark:bg-[#01223F]/80 backdrop-blur-md border border-white/70 dark:border-white/10 px-4 py-6 text-center">
               <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">0 €</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("bis 10 Buchungen/Monat · 0 % Provision", "up to 10 bookings/mo · 0% commission")}</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-[#00CDAC]">0 %</div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("Provision auf kostenlose Seeker-Anfragen", "commission on free Seeker enquiries")}</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[#00CDAC]">29 € / Mo.</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("dezk Pro · unbegrenzte Buchungen", "dezk Pro · unlimited bookings")}</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">{copy("1 Klick", "1 Click")}</div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("Bestätigung per Telegram, WhatsApp oder Mail", "confirm via Telegram, WhatsApp or email")}</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">{copy("ab 39 €", "from €39")}</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("Reichweiten-Boosts & PowerUps", "Reach boosts & PowerUps")}</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-[#01223F] dark:text-white">{copy("Vorqualifiziert", "Pre-qualified")}</div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{copy("Jede Anfrage mit Thema, Setting & Wunschtermin", "every enquiry with topic, format & date")}</div>
               </div>
             </div>
 
+          </div>
+        </section>
+
+        {/* ========================================================================= */}
+        {/* 1a. HOW IT WORKS: ZERO-FRICTION FREE LEADS                                */}
+        {/* ========================================================================= */}
+        <section id="so-funktionierts" className="py-16 sm:py-24 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8">
+            <div className="max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#017F80] dark:text-[#00CDAC]">
+                {copy("Demand-First Ablauf", "Demand-First Flow")}
+              </p>
+              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-[1.1] text-[#01223F] dark:text-white">
+                {copy("Neue Kunden ohne neues Admin-Tool.", "New clients without another admin tool.")}
+              </h2>
+            </div>
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  step: "01",
+                  title: copy("Gezieltes Kontext-Matching", "Targeted context matching"),
+                  text: copy(
+                    "Seeker beschreiben kurz ihr Anliegen. ORIVE erkennt Thema, Format (1:1, Gruppe, Retreat), Ort und Zeitfenster – und routet nur passende Anfragen an dich.",
+                    "Seekers briefly describe what they need. ORIVE detects topic, format (1:1, group, retreat), location and timing — routing only relevant matches to you."
+                  ),
+                },
+                {
+                  step: "02",
+                  title: copy("Anfrage mit Kontext-Karte", "Enquiry with context card"),
+                  text: copy(
+                    "Statt kalter Standard-Nachrichten erhältst du eine klare Zusammenfassung direkt per Mail oder Telegram – inklusive Seeker-Kontext und Wunschtermin.",
+                    "Instead of cold generic messages, you receive a crisp summary directly via email or Telegram — complete with seeker context and preferred date."
+                  ),
+                },
+                {
+                  step: "03",
+                  title: copy("1 Klick – sofort bestätigt", "1 click — instant confirmation"),
+                  text: copy(
+                    "Tippe auf „Passt / Platz frei“ oder „Ausgebucht“. Der Seeker wird sofort per Telegram, WhatsApp oder E-Mail informiert – ohne Login-Hürde.",
+                    "Tap 'Available' or 'Full'. The seeker is notified immediately via Telegram, WhatsApp or email — with zero login friction."
+                  ),
+                },
+              ].map((s) => (
+                <div key={s.step} className="rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-white/10 dark:bg-white/[0.04]">
+                  <span className="font-mono text-xs font-bold text-[#00CDAC]">{s.step}</span>
+                  <h3 className="mt-3 text-lg font-semibold text-[#01223F] dark:text-white">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{s.text}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
